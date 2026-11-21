@@ -1,0 +1,321 @@
+import React, { useId, useState } from 'react';
+import { CurrencyCode, PRINTS } from '../data/prints';
+import { NavSectionModal } from './NavBar';
+
+const CURRENCY_LIST: readonly CurrencyCode[] = ['USD', 'EUR', 'GBP'];
+
+const TEAM_MEMBERS: readonly string[] = [
+  'Võ Thị Thanh Tuyền',
+  'Lê Đào Thu',
+  'Nguyễn Khánh Toàn',
+  'Trần Hoàng Thưởng',
+  'Võ Thái Sơn',
+  'Trần Minh Quang',
+  'Hồ Văn Cường',
+  'Nguyễn Thúy Hằng',
+  'Trần Minh Quân',
+  'Hoàng Mạnh Tiệp',
+];
+
+export interface SiteFooterProps {
+  currency: CurrencyCode;
+  savedCount: number;
+  isVisible: boolean;
+  extraClassName?: string;
+  onGoGallery: () => void;
+  onGoList: () => void;
+  onOpenSearch: () => void;
+  onSelectCurrency: (currency: CurrencyCode) => void;
+  onOpenSection: (section: NavSectionModal) => void;
+  onScrollTop: () => void;
+}
+
+export function SiteFooter({
+  currency,
+  savedCount,
+  isVisible,
+  extraClassName = '',
+  onGoGallery,
+  onGoList,
+  onOpenSearch,
+  onSelectCurrency,
+  onOpenSection,
+  onScrollTop,
+}: SiteFooterProps) {
+  const emailInputId = useId();
+  const [email, setEmail] = useState('');
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [subscribedEmail, setSubscribedEmail] = useState<string | null>(null);
+
+  const tabIndex = isVisible ? 0 : -1;
+
+  const handleSubscribe = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const trimmed = email.trim();
+    if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+      setErrorMsg('Vui lòng nhập địa chỉ email hợp lệ.');
+      return;
+    }
+    setErrorMsg(null);
+    setSubscribedEmail(trimmed);
+    setEmail('');
+  };
+
+  return (
+    <footer className={`site-footer ${extraClassName}`} aria-label="Chân trang Zestwell">
+      <div className="footer-inner">
+        <div className="footer-grid">
+          <div className="footer-brand-col">
+            <button
+              type="button"
+              className="footer-logo"
+              onClick={onGoGallery}
+              tabIndex={tabIndex}
+            >
+              Zestwell
+            </button>
+            <p className="footer-blurb">
+              Ấn bản tranh in gouache giới hạn từ các họa sĩ Bắc Âu, in theo đơn
+              đặt hàng trên giấy lưu trữ mờ mịn.
+            </p>
+
+            <div className="footer-dispatch">
+              <label htmlFor={emailInputId} className="footer-col-label">
+                Bản tin sưu tầm
+              </label>
+
+              {subscribedEmail ? (
+                <div className="footer-subscribed" role="status" data-testid="footer-subscribed">
+                  Đã đăng ký ({subscribedEmail}) — chúng tôi sẽ gửi tin khi ra mắt ấn bản mới.
+                </div>
+              ) : (
+                <form className="footer-form" onSubmit={handleSubscribe} noValidate>
+                  <input
+                    id={emailInputId}
+                    type="email"
+                    className="footer-input"
+                    placeholder="email@studio.com"
+                    value={email}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errorMsg) setErrorMsg(null);
+                    }}
+                    aria-invalid={Boolean(errorMsg)}
+                    tabIndex={tabIndex}
+                  />
+                  <button
+                    type="submit"
+                    className="footer-submit-btn"
+                    tabIndex={tabIndex}
+                  >
+                    ĐĂNG KÝ →
+                  </button>
+                </form>
+              )}
+
+              {errorMsg && (
+                <p className="footer-error" role="alert" data-testid="footer-email-error">
+                  {errorMsg}
+                </p>
+              )}
+            </div>
+          </div>
+
+          <div className="footer-col">
+            <div className="footer-col-label">Triển lãm</div>
+            <ul className="footer-link-list">
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={onGoGallery}
+                  tabIndex={tabIndex}
+                >
+                  Hành lang 3D
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={onGoList}
+                  tabIndex={tabIndex}
+                >
+                  Tất cả tác phẩm ({String(PRINTS.length).padStart(2, '0')})
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={onOpenSearch}
+                  tabIndex={tabIndex}
+                >
+                  Tìm kiếm lưu trữ
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={() => onOpenSection('saved')}
+                  tabIndex={tabIndex}
+                >
+                  Tranh đã lưu{savedCount > 0 ? ` (${savedCount})` : ''}
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <div className="footer-col-label">Studio &amp; Hỗ trợ</div>
+            <ul className="footer-link-list">
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={() => onOpenSection('info')}
+                  tabIndex={tabIndex}
+                >
+                  Về Zestwell
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={() => onOpenSection('auctions')}
+                  tabIndex={tabIndex}
+                >
+                  Đấu giá tại Studio
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={() => onOpenSection('help')}
+                  tabIndex={tabIndex}
+                >
+                  Giao hàng &amp; Đổi trả
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  className="footer-link"
+                  onClick={() => onOpenSection('account')}
+                  tabIndex={tabIndex}
+                >
+                  Tài khoản sưu tầm
+                </button>
+              </li>
+            </ul>
+          </div>
+
+          <div className="footer-col">
+            <div className="footer-col-label">Atelier</div>
+            <p className="footer-meta-line">Bredgade 45, Copenhagen</p>
+            <p className="footer-meta-line footer-meta-muted">
+              Giấy lưu trữ mờ &amp; Cotton Rag 200–310 gsm
+            </p>
+
+            <div className="footer-currency-block">
+              <div className="footer-col-label">Tiền tệ</div>
+              <div
+                className="footer-currency-row"
+                role="radiogroup"
+                aria-label="Chọn đơn vị tiền tệ ở chân trang"
+              >
+                {CURRENCY_LIST.map((code) => (
+                  <button
+                    key={code}
+                    type="button"
+                    role="radio"
+                    aria-checked={currency === code}
+                    className={`footer-currency-chip ${currency === code ? 'is-selected' : ''}`}
+                    onClick={() => onSelectCurrency(code)}
+                    tabIndex={tabIndex}
+                  >
+                    {code}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div className="footer-credits" aria-label="Thông tin nhóm thực hiện">
+          <div className="footer-credits-meta">
+            <div className="footer-credits-title">NHÓM 7</div>
+            <dl className="footer-credits-dl">
+              <div className="footer-credits-row">
+                <dt className="footer-credits-dt">Môn</dt>
+                <dd className="footer-credits-dd">Thương mại điện tử</dd>
+              </div>
+              <div className="footer-credits-row">
+                <dt className="footer-credits-dt">Giảng viên</dt>
+                <dd className="footer-credits-dd">TS. Vũ Thị Nữ</dd>
+              </div>
+              <div className="footer-credits-row">
+                <dt className="footer-credits-dt">Email</dt>
+                <dd className="footer-credits-dd">
+                  <a
+                    href="mailto:vtttuyen16082005@gmail.com"
+                    className="footer-credits-email"
+                    tabIndex={tabIndex}
+                  >
+                    vtttuyen16082005@gmail.com
+                  </a>
+                </dd>
+              </div>
+            </dl>
+          </div>
+
+          <div className="footer-credits-members">
+            <div className="footer-credits-label">Thành viên thực hiện (10)</div>
+            <ol className="footer-member-grid">
+              {TEAM_MEMBERS.map((member, index) => (
+                <li key={member} className="footer-member-item">
+                  <span className="footer-member-num" aria-hidden="true">
+                    {String(index + 1).padStart(2, '0')}
+                  </span>
+                  <span className="footer-member-name">{member}</span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
+
+        <div className="footer-bottom">
+          <div className="footer-colophon">
+            <span>© 2026 ZESTWELL</span>
+            <span aria-hidden="true">·</span>
+            <span>CITRUS SEASON</span>
+            <span aria-hidden="true">·</span>
+            <span>NHÓM 7</span>
+          </div>
+
+          <div className="footer-bottom-actions">
+            <button
+              type="button"
+              className="footer-action-link"
+              onClick={onScrollTop}
+              tabIndex={tabIndex}
+            >
+              LÊN ĐẦU TRANG ↑
+            </button>
+            <button
+              type="button"
+              className="footer-action-link"
+              onClick={onGoGallery}
+              tabIndex={tabIndex}
+            >
+              VỀ PHÒNG 3D →
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+  );
+}

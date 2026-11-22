@@ -1,0 +1,6 @@
+export const BUSINESS_CONFIG = {
+  FREE_SHIPPING_THRESHOLD_USD: 100,
+  STANDARD_SHIPPING_USD: 15,
+  TAX_RATE: 0.08, // 8% sales tax
+  MAX_ITEM_QUANTITY: 99,
+} as const;

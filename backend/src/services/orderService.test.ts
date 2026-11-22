@@ -1,0 +1,69 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { currencyService } from './currencyService.js';
+import { orderService } from './orderService.js';
+import { printService } from './printService.js';
+
+test('printService returns all 9 prints and can retrieve a print by ID', () => {
+  const all = printService.getAllPrints();
+  assert.equal(all.length, 9);
+
+  const print0 = printService.getPrintById(0);
+  assert.equal(print0.title, 'Lemons on Gingham');
+  assert.equal(print0.price, 60);
+});
+
+test('currencyService correctly retrieves exchange rates and converts amounts', () => {
+  const currencies = currencyService.getAllCurrencies();
+  assert.equal(currencies.length, 3);
+
+  const usd = currencyService.getCurrency('USD');
+  assert.equal(usd.rate, 1.0);
+
+  const convertedEur = currencyService.convert(100, 'EUR');
+  assert.equal(convertedEur, 92);
+});
+
+test('orderService correctly calculates line items, extra frame pricing, tax, and free shipping threshold', () => {
+  // Test with subtotal < $100 -> standard shipping ($15) applies
+  const resultStandard = orderService.calculateOrder(
+    [
+      {
+        printId: 0,
+        paper: 'Giấy mỹ thuật',
+        size: '11.7 × 16.5" (A3)',
+        signature: 'Không chữ ký',
+        frame: 'Unframed', // extraPrice: 0
+        quantity: 1, // basePrice: $60
+      },
+    ],
+    'USD',
+  );
+
+  assert.equal(resultStandard.subtotal, 60);
+  assert.equal(resultStandard.shipping, 15);
+  assert.equal(resultStandard.freeShippingApplied, false);
+  assert.equal(resultStandard.tax, 4.8); // 8% of 60
+  assert.equal(resultStandard.total, 79.8); // 60 + 15 + 4.8
+
+  // Test with frame ($30) + quantity 2 -> subtotal = ($60 + $30) * 2 = $180 >= $100 -> Free Shipping
+  const resultFreeShip = orderService.calculateOrder(
+    [
+      {
+        printId: 0,
+        paper: 'Giấy mỹ thuật',
+        size: '11.7 × 16.5" (A3)',
+        signature: 'Không chữ ký',
+        frame: 'Classic Frame', // extraPrice: 30 -> unitPrice: 90
+        quantity: 2,
+      },
+    ],
+    'USD',
+  );
+
+  assert.equal(resultFreeShip.subtotal, 180);
+  assert.equal(resultFreeShip.shipping, 0);
+  assert.equal(resultFreeShip.freeShippingApplied, true);
+  assert.equal(resultFreeShip.tax, 14.4); // 8% of 180
+  assert.equal(resultFreeShip.total, 194.4);
+});

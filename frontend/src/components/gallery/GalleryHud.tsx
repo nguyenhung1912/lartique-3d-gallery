@@ -1,0 +1,142 @@
+import React from 'react';
+import { PillState } from '../../scene/GalleryScene';
+import { ArrowLeftIcon, ArrowRightIcon } from '../common/Icons';
+
+interface GalleryHudProps {
+  isHidden: boolean;
+  isFocused: boolean;
+  activeMode: 'gallery' | 'list';
+  pill: PillState;
+  onPrev: () => void;
+  onNext: () => void;
+  onSelectGallery: () => void;
+  onSelectList: () => void;
+}
+
+export function GalleryHud({
+  isHidden,
+  isFocused,
+  activeMode,
+  pill,
+  onPrev,
+  onNext,
+  onSelectGallery,
+  onSelectList,
+}: GalleryHudProps) {
+  const delayFor = (idx: number) =>
+    ({ '--reveal-delay': `${250 + idx * 60}ms` }) as React.CSSProperties;
+
+  const hintLine1 = isFocused
+    ? 'Bấm vào tranh để mở chi tiết'
+    : 'Cuộn hoặc kéo để dạo quanh';
+  const hintLine2 = isFocused
+    ? 'Nhấn Esc hoặc bấm ra ngoài để lùi lại'
+    : 'Bấm vào tranh để xem gần hơn';
+
+  return (
+    <>
+      <div className={`gui ${isHidden ? 'is-hidden' : ''}`} aria-hidden={isHidden}>
+        <div className="gui-arrows">
+          <button
+            type="button"
+            className="gui-arrow-btn"
+            onClick={onPrev}
+            aria-label="Tác phẩm trước"
+            tabIndex={isHidden ? -1 : 0}
+          >
+            <ArrowLeftIcon className="gui-arrow-svg" />
+          </button>
+          <button
+            type="button"
+            className="gui-arrow-btn"
+            onClick={onNext}
+            aria-label="Tác phẩm tiếp theo"
+            tabIndex={isHidden ? -1 : 0}
+          >
+            <ArrowRightIcon className="gui-arrow-svg" />
+          </button>
+        </div>
+
+        <div className="gui-hint" data-testid="gallery-hint">
+          <span className="mask-line">
+            <span className="reveal-inner" style={delayFor(0)}>
+              {hintLine1}
+            </span>
+          </span>
+          <span className="mask-line">
+            <span className="reveal-inner" style={delayFor(1)}>
+              {hintLine2}
+            </span>
+          </span>
+        </div>
+
+        <div className="gui-toggle" role="group" aria-label="Chế độ xem">
+          <button
+            type="button"
+            className={`gui-toggle-btn ${activeMode === 'gallery' ? 'is-active' : ''}`}
+            onClick={onSelectGallery}
+            aria-pressed={activeMode === 'gallery'}
+            tabIndex={isHidden ? -1 : 0}
+          >
+            PHÒNG 3D
+          </button>
+          <button
+            type="button"
+            className={`gui-toggle-btn ${activeMode === 'list' ? 'is-active' : ''}`}
+            onClick={onSelectList}
+            aria-pressed={activeMode === 'list'}
+            tabIndex={isHidden ? -1 : 0}
+          >
+            DANH SÁCH
+          </button>
+        </div>
+
+        <div className="gui-caption">
+          <p className="gui-kicker">
+            <span className="mask-line">
+              <span className="reveal-inner" style={delayFor(2)}>
+                BẠN ĐANG DẠO BƯỚC QUA
+              </span>
+            </span>
+          </p>
+
+          <div className="gui-headline-row">
+            <span className="mask-line">
+              <span className="reveal-inner" style={delayFor(3)}>
+                <h1 className="gui-headline">
+                  <span className="gui-headline-word">CITRUS</span>{' '}
+                  <span className="gui-headline-word">SEASON</span>
+                </h1>
+              </span>
+            </span>
+
+            <button
+              type="button"
+              className="gui-enter-link"
+              onClick={onSelectList}
+              tabIndex={isHidden ? -1 : 0}
+            >
+              <span className="mask-line-inline">
+                <span className="reveal-inner" style={delayFor(4)}>
+                  KHÁM PHÁ BỘ SƯU TẬP →
+                </span>
+              </span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div
+        className={`open-pill ${pill.visible && !isHidden ? 'is-visible' : ''}`}
+        style={{
+          left: `${pill.x}px`,
+          top: `${pill.y}px`,
+        }}
+        aria-hidden="true"
+        data-testid="open-pill"
+      >
+        MỞ XEM TRANH
+      </div>
+    </>
+  );
+}

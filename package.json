@@ -7,9 +7,9 @@
     "backend"
   ],
   "scripts": {
-    "dev": "concurrently -n \"FE,BE\" -c \"cyan,green\" \"npm run dev:fe\" \"npm run dev:be\"",
-    "dev:fe": "npm run dev --workspace=frontend",
-    "dev:be": "npm run dev --workspace=backend",
+    "dev": "concurrently -n \"FE,BE\" -c \"cyan,green\" \"npm run dev:fe --silent\" \"npm run dev:be --silent\"",
+    "dev:fe": "npm run dev --workspace=frontend --silent",
+    "dev:be": "npm run dev --workspace=backend --silent",
     "build": "npm run build --workspace=frontend && npm run build --workspace=backend",
     "build:fe": "npm run build --workspace=frontend",
     "build:be": "npm run build --workspace=backend",

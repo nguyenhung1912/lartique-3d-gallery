@@ -1,7 +1,7 @@
 import dotenv from 'dotenv';
 import path from 'path';
 
-dotenv.config({ path: path.resolve(import.meta.dirname, '../../.env') });
+dotenv.config({ path: path.resolve(import.meta.dirname, '../../.env'), quiet: true });
 
 export const ENV = {
   NODE_ENV: process.env.NODE_ENV || 'development',

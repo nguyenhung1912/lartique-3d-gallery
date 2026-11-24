@@ -160,21 +160,25 @@ export function BagDrawer({
           </div>
           {orderSummary && (
             <>
-              <div className="drawer-subtotal-row" style={{ fontSize: '0.82rem', color: '#666', marginTop: '2px' }}>
+              <div className="drawer-subtotal-row is-sub">
                 <span>Vận chuyển</span>
-                <span>
+                <span className="drawer-subtotal-val">
                   {orderSummary.freeShippingApplied
                     ? 'Miễn phí'
                     : formatMoney(orderSummary.shipping, currency, true, currencies)}
                 </span>
               </div>
-              <div className="drawer-subtotal-row" style={{ fontSize: '0.82rem', color: '#666', marginTop: '2px' }}>
+              <div className="drawer-subtotal-row is-sub">
                 <span>Thuế (8%)</span>
-                <span>{formatMoney(orderSummary.tax, currency, true, currencies)}</span>
+                <span className="drawer-subtotal-val">
+                  {formatMoney(orderSummary.tax, currency, true, currencies)}
+                </span>
               </div>
-              <div className="drawer-subtotal-row" style={{ fontWeight: 600, borderTop: '1px solid #e5e5e5', paddingTop: '6px', marginTop: '6px' }}>
+              <div className="drawer-subtotal-row is-grand">
                 <span>Tổng cộng</span>
-                <span>{formatMoney(orderSummary.total, currency, true, currencies)}</span>
+                <span className="drawer-subtotal-val">
+                  {formatMoney(orderSummary.total, currency, true, currencies)}
+                </span>
               </div>
             </>
           )}

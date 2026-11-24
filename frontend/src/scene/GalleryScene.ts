@@ -153,19 +153,19 @@ function createLabelCanvas(printId: number): {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, 640, 260);
-    ctx.fillStyle = '#3A3550';
+    ctx.fillStyle = '#1A1726';
     ctx.textBaseline = 'alphabetic';
 
     ctx.globalAlpha = 1;
-    ctx.font = '500 58px "Newsreader", Georgia, serif';
+    ctx.font = '600 50px "Be Vietnam Pro", "Newsreader", sans-serif';
     ctx.fillText(print.artist, 30, 82);
 
-    ctx.font = 'italic 400 54px "Newsreader", Georgia, serif';
-    ctx.fillText(print.title, 30, 150);
+    ctx.font = 'italic 500 46px "Newsreader", "Be Vietnam Pro", serif';
+    ctx.fillText(print.title, 30, 148);
 
-    ctx.globalAlpha = 0.7;
-    ctx.font = '400 30px "IBM Plex Mono", "DM Mono", ui-monospace, monospace';
-    ctx.fillText(`${print.year} · BẢN IN`, 30, 215);
+    ctx.globalAlpha = 0.85;
+    ctx.font = '600 30px "Be Vietnam Pro", sans-serif';
+    ctx.fillText(`${print.year} · BẢN IN`, 30, 212);
     ctx.globalAlpha = 1;
   };
 

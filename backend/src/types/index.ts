@@ -70,6 +70,63 @@ export interface OrderCalculationSummary {
   freeShippingApplied: boolean;
 }
 
+export type PaymentMethod = 'COD' | 'VIETQR' | 'CARD_SANDBOX';
+export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED';
+export type OrderStatus =
+  | 'PENDING'
+  | 'CONFIRMED'
+  | 'PRINTING'
+  | 'SHIPPED'
+  | 'DELIVERED'
+  | 'CANCELLED';
+
+export interface CreateOrderRequest {
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  note?: string;
+  currency?: CurrencyCode;
+  paymentMethod: PaymentMethod;
+  items: CartLineItemRequest[];
+}
+
+export interface OrderItemRecord {
+  id: string;
+  printId: number;
+  title: string;
+  artist: string;
+  paper: string;
+  size: string;
+  signature: string;
+  frame: string;
+  quantity: number;
+  unitPriceUsd: number;
+  lineTotalUsd: number;
+}
+
+export interface OrderRecord {
+  id: string;
+  orderCode: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  shippingAddress: string;
+  note: string | null;
+  currency: CurrencyCode;
+  paymentMethod: PaymentMethod;
+  paymentStatus: PaymentStatus;
+  orderStatus: OrderStatus;
+  subtotalUsd: number;
+  shippingUsd: number;
+  taxUsd: number;
+  totalUsd: number;
+  convertedTotal: number;
+  createdAt: string;
+  updatedAt: string;
+  items: OrderItemRecord[];
+}
+
 export interface ApiResponse<T = unknown> {
   success: boolean;
   data?: T;

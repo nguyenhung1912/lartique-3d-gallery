@@ -1,4 +1,5 @@
 export * from './bag/BagDrawer.js';
+export * from './bag/CheckoutModal.js';
 export * from './common/Icons.js';
 export * from './gallery/GalleryCanvas.js';
 export * from './gallery/GalleryHud.js';

@@ -29,6 +29,7 @@ const STORAGE_KEYS = {
   bag: 'zestwell:bag:v1',
   saved: 'zestwell:saved:v1',
   currency: 'zestwell:currency:v1',
+  recentOrders: 'zestwell:orders:v1',
 } as const;
 
 export type CurrencyRateMap = Record<
@@ -52,6 +53,8 @@ interface ShopContextType {
   isCatalogSynced: boolean;
   bagItems: BagLineItem[];
   bagOpen: boolean;
+  checkoutOpen: boolean;
+  recentOrderCodes: string[];
   lastAddedKey: string | null;
   lastAddedNonce: number;
   currency: CurrencyCode;
@@ -67,6 +70,9 @@ interface ShopContextType {
   clearBag: () => void;
   openBag: () => void;
   closeBag: () => void;
+  openCheckout: () => void;
+  closeCheckout: () => void;
+  recordOrderCode: (orderCode: string) => void;
   cycleCurrency: () => void;
   setCurrency: (currency: CurrencyCode) => void;
   toggleSavePrint: (printId: number) => void;
@@ -121,6 +127,12 @@ function loadInitialCurrency(): CurrencyCode {
     : 'USD';
 }
 
+function loadInitialRecentOrders(): string[] {
+  const parsed = loadFromStorage<unknown>(STORAGE_KEYS.recentOrders, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((code): code is string => typeof code === 'string').slice(0, 10);
+}
+
 const ShopContext = createContext<ShopContextType | null>(null);
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
@@ -129,6 +141,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [isCatalogSynced, setIsCatalogSynced] = useState(false);
 
   const [bagOpen, setBagOpen] = useState(false);
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [recentOrderCodes, setRecentOrderCodes] = useState<string[]>(
+    loadInitialRecentOrders,
+  );
   const [bagItems, setBagItems] = useState<BagLineItem[]>(loadInitialBag);
   const [lastAddedKey, setLastAddedKey] = useState<string | null>(null);
   const [lastAddedNonce, setLastAddedNonce] = useState(0);
@@ -199,6 +215,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     saveToStorage(STORAGE_KEYS.currency, currency);
   }, [currency]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.recentOrders, recentOrderCodes);
+  }, [recentOrderCodes]);
 
   // Sync with Backend Order Calculation
   useEffect(() => {
@@ -280,6 +300,23 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     setBagOpen(false);
   }, []);
 
+  const openCheckout = useCallback(() => {
+    setBagOpen(false);
+    setCheckoutOpen(true);
+  }, []);
+
+  const closeCheckout = useCallback(() => {
+    setCheckoutOpen(false);
+  }, []);
+
+  const recordOrderCode = useCallback((orderCode: string) => {
+    const normalized = orderCode.trim().toUpperCase();
+    if (!normalized) return;
+    setRecentOrderCodes((prev) =>
+      [normalized, ...prev.filter((c) => c !== normalized)].slice(0, 10),
+    );
+  }, []);
+
   const cycleCurrency = useCallback(() => {
     setCurrency((prev) => {
       const idx = CURRENCY_ORDER.indexOf(prev);
@@ -312,6 +349,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       isCatalogSynced,
       bagItems,
       bagOpen,
+      checkoutOpen,
+      recentOrderCodes,
       lastAddedKey,
       lastAddedNonce,
       currency,
@@ -326,6 +365,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       clearBag,
       openBag,
       closeBag,
+      openCheckout,
+      closeCheckout,
+      recordOrderCode,
       cycleCurrency,
       setCurrency,
       toggleSavePrint,
@@ -337,6 +379,8 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       isCatalogSynced,
       bagItems,
       bagOpen,
+      checkoutOpen,
+      recentOrderCodes,
       lastAddedKey,
       lastAddedNonce,
       currency,
@@ -351,6 +395,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       clearBag,
       openBag,
       closeBag,
+      openCheckout,
+      closeCheckout,
+      recordOrderCode,
       cycleCurrency,
       toggleSavePrint,
       isPrintSaved,

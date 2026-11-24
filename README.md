@@ -95,6 +95,10 @@ Hoặc chạy riêng lẻ từng phần:
 | `GET` | `/api/prints/options` | Lấy danh sách tùy chọn khung, giấy, kích thước, chính sách |
 | `GET` | `/api/currencies` | Lấy danh sách tiền tệ và tỷ giá hối đoái |
 | `POST` | `/api/orders/calculate` | Gửi danh sách giỏ hàng để server tính toán chính xác tổng tiền, phí ship, thuế |
+| `POST` | `/api/orders` | Tạo đơn hàng mới, trừ tồn kho và lưu vào Neon PostgreSQL |
+| `GET` | `/api/orders/:orderCode` | Tra cứu chi tiết và trạng thái đơn hàng theo mã `ZW-...` |
+| `POST` | `/api/orders/:orderCode/confirm-payment` | Xác nhận thanh toán Sandbox (VietQR) và cập nhật trạng thái đơn |
+| `POST` | `/api/subscribers` | Đăng ký email nhận bản tin sưu tầm (lưu vào Neon PostgreSQL) |
 
 ---
 

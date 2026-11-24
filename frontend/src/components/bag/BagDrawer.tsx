@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { OrderCalculationResult } from '../../api/orderApi';
 import { CurrencyRateMap } from '../../context/ShopContext';
 import {
@@ -24,7 +24,7 @@ interface BagDrawerProps {
   onClose: () => void;
   onUpdateQty: (key: string, delta: number) => void;
   onRemoveItem: (key: string) => void;
-  onClearBag: () => void;
+  onOpenCheckout: () => void;
 }
 
 export function BagDrawer({
@@ -39,20 +39,16 @@ export function BagDrawer({
   onClose,
   onUpdateQty,
   onRemoveItem,
-  onClearBag,
+  onOpenCheckout,
 }: BagDrawerProps) {
-  const [checkedOutRef, setCheckedOutRef] = useState<string | null>(null);
   const { subtotal } = getBagSummary(items);
 
   const handleCheckout = () => {
     if (items.length === 0) return;
-    const orderNum = `ZW-${String(4100 + (items.length * 37) % 899)}`;
-    setCheckedOutRef(orderNum);
-    onClearBag();
+    onOpenCheckout();
   };
 
   const handleClose = () => {
-    setCheckedOutRef(null);
     onClose();
   };
 
@@ -83,17 +79,6 @@ export function BagDrawer({
         </div>
 
         <div className="drawer-items">
-          {checkedOutRef && items.length === 0 && (
-            <div className="drawer-order-confirm" role="status">
-              <div className="drawer-order-confirm-title">
-                Đơn hàng {checkedOutRef} đã được xác nhận
-              </div>
-              <div className="drawer-order-confirm-meta">
-                Các bản in Citrus Season của bạn đang được chuẩn bị trên giấy lưu trữ mờ mịn.
-              </div>
-            </div>
-          )}
-
           {items.length === 0 ? (
             <div className="drawer-empty" data-testid="bag-empty">
               GIỎ HÀNG ĐANG TRỐNG

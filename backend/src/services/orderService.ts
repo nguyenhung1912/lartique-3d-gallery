@@ -1,14 +1,38 @@
+import crypto from 'node:crypto';
 import { BUSINESS_CONFIG } from '../config/constants.js';
+import { prisma } from '../config/prisma.js';
 import { FRAME_OPTIONS } from '../data/printsData.js';
 import {
   CalculatedLineItem,
   CartLineItemRequest,
+  CreateOrderRequest,
   CurrencyCode,
   OrderCalculationSummary,
+  OrderRecord,
+  OrderStatus,
+  PaymentMethod,
+  PaymentStatus,
 } from '../types/index.js';
-import { BadRequestError } from '../utils/errors.js';
+import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { currencyService } from './currencyService.js';
 import { printService } from './printService.js';
+
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_REGEX = /^[0-9+\-\s().]{8,20}$/;
+const VALID_PAYMENT_METHODS: readonly PaymentMethod[] = [
+  'COD',
+  'VIETQR',
+  'CARD_SANDBOX',
+];
+
+function generateOrderCode(): string {
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const rand = crypto.randomBytes(2).toString('hex').toUpperCase();
+  return `ZW-${yy}${mm}${dd}-${rand}`;
+}
 
 export class OrderService {
   public async calculateOrder(
@@ -83,6 +107,267 @@ export class OrderService {
       convertedShipping: Math.round(shippingUsd * rate * 100) / 100,
       convertedTotal: Math.round(totalUsd * rate * 100) / 100,
       freeShippingApplied,
+    };
+  }
+
+  public async createOrder(payload: CreateOrderRequest): Promise<OrderRecord> {
+    const customerName = (payload.customerName || '').trim();
+    const customerEmail = (payload.customerEmail || '').trim().toLowerCase();
+    const customerPhone = (payload.customerPhone || '').trim();
+    const shippingAddress = (payload.shippingAddress || '').trim();
+    const note = payload.note?.trim() || null;
+    const currency: CurrencyCode = payload.currency || 'USD';
+    const paymentMethod: PaymentMethod = payload.paymentMethod || 'COD';
+
+    if (customerName.length < 2) {
+      throw new BadRequestError('Vui lòng nhập họ tên người nhận (tối thiểu 2 ký tự).');
+    }
+    if (!EMAIL_REGEX.test(customerEmail)) {
+      throw new BadRequestError('Vui lòng nhập địa chỉ email hợp lệ.');
+    }
+    if (!PHONE_REGEX.test(customerPhone)) {
+      throw new BadRequestError('Vui lòng nhập số điện thoại hợp lệ (8–20 ký tự).');
+    }
+    if (shippingAddress.length < 6) {
+      throw new BadRequestError('Vui lòng nhập địa chỉ giao hàng chi tiết hơn.');
+    }
+    if (!VALID_PAYMENT_METHODS.includes(paymentMethod)) {
+      throw new BadRequestError(`Phương thức thanh toán không hợp lệ: ${paymentMethod}`);
+    }
+
+    const summary = await this.calculateOrder(payload.items, currency);
+    const orderCode = generateOrderCode();
+
+    const paymentStatus: PaymentStatus =
+      paymentMethod === 'CARD_SANDBOX' ? 'PAID' : 'PENDING';
+    const orderStatus: OrderStatus =
+      paymentMethod === 'VIETQR' ? 'PENDING' : 'CONFIRMED';
+
+    if (!prisma) {
+      const now = new Date().toISOString();
+      return {
+        id: `local-${orderCode}`,
+        orderCode,
+        customerName,
+        customerEmail,
+        customerPhone,
+        shippingAddress,
+        note,
+        currency,
+        paymentMethod,
+        paymentStatus,
+        orderStatus,
+        subtotalUsd: summary.subtotal,
+        shippingUsd: summary.shipping,
+        taxUsd: summary.tax,
+        totalUsd: summary.total,
+        convertedTotal: summary.convertedTotal,
+        createdAt: now,
+        updatedAt: now,
+        items: summary.items.map((item, idx) => ({
+          id: `item-${idx}`,
+          printId: item.printId,
+          title: item.title,
+          artist: item.artist,
+          paper: item.paper,
+          size: item.size,
+          signature: item.signature,
+          frame: item.frame,
+          quantity: item.quantity,
+          unitPriceUsd: item.unitPrice,
+          lineTotalUsd: item.totalPrice,
+        })),
+      };
+    }
+
+    const created = await prisma.$transaction(async (tx) => {
+      // Aggregate quantity per printId to verify and decrement stock safely
+      const qtyByPrintId = new Map<number, number>();
+      for (const item of summary.items) {
+        qtyByPrintId.set(
+          item.printId,
+          (qtyByPrintId.get(item.printId) ?? 0) + item.quantity,
+        );
+      }
+
+      for (const [printId, requestedQty] of qtyByPrintId.entries()) {
+        const dbPrint = await tx.print.findUnique({ where: { id: printId } });
+        if (!dbPrint || !dbPrint.isActive) {
+          throw new NotFoundError(`Tác phẩm ID ${printId} không còn khả dụng.`);
+        }
+        if (dbPrint.stock < requestedQty) {
+          throw new BadRequestError(
+            `Tác phẩm "${dbPrint.title}" chỉ còn ${dbPrint.stock} bản trong kho.`,
+          );
+        }
+        await tx.print.update({
+          where: { id: printId },
+          data: { stock: { decrement: requestedQty } },
+        });
+      }
+
+      return tx.order.create({
+        data: {
+          orderCode,
+          customerName,
+          customerEmail,
+          customerPhone,
+          shippingAddress,
+          note,
+          currency,
+          paymentMethod,
+          paymentStatus,
+          orderStatus,
+          subtotalUsd: summary.subtotal,
+          shippingUsd: summary.shipping,
+          taxUsd: summary.tax,
+          totalUsd: summary.total,
+          convertedTotal: summary.convertedTotal,
+          items: {
+            create: summary.items.map((item) => ({
+              printId: item.printId,
+              title: item.title,
+              artist: item.artist,
+              paper: item.paper,
+              size: item.size,
+              signature: item.signature,
+              frame: item.frame,
+              quantity: item.quantity,
+              unitPriceUsd: item.unitPrice,
+              lineTotalUsd: item.totalPrice,
+            })),
+          },
+        },
+        include: { items: true },
+      });
+    });
+
+    return this.mapPrismaOrder(created);
+  }
+
+  public async getOrderByCode(rawOrderCode: string): Promise<OrderRecord> {
+    const orderCode = (rawOrderCode || '').trim().toUpperCase();
+    if (!orderCode) {
+      throw new BadRequestError('Vui lòng nhập mã đơn hàng.');
+    }
+
+    if (!prisma) {
+      throw new NotFoundError(`Không tìm thấy đơn hàng ${orderCode}.`);
+    }
+
+    const found = await prisma.order.findUnique({
+      where: { orderCode },
+      include: { items: true },
+    });
+
+    if (!found) {
+      throw new NotFoundError(`Không tìm thấy đơn hàng với mã "${orderCode}".`);
+    }
+
+    return this.mapPrismaOrder(found);
+  }
+
+  public async confirmSandboxPayment(rawOrderCode: string): Promise<OrderRecord> {
+    const orderCode = (rawOrderCode || '').trim().toUpperCase();
+    if (!orderCode) {
+      throw new BadRequestError('Vui lòng cung cấp mã đơn hàng.');
+    }
+
+    if (!prisma) {
+      throw new NotFoundError(`Không tìm thấy đơn hàng ${orderCode}.`);
+    }
+
+    const existing = await prisma.order.findUnique({
+      where: { orderCode },
+      include: { items: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundError(`Không tìm thấy đơn hàng với mã "${orderCode}".`);
+    }
+
+    if (existing.paymentStatus === 'PAID') {
+      return this.mapPrismaOrder(existing);
+    }
+
+    const updated = await prisma.order.update({
+      where: { orderCode },
+      data: {
+        paymentStatus: 'PAID',
+        orderStatus:
+          existing.orderStatus === 'PENDING' ? 'CONFIRMED' : existing.orderStatus,
+      },
+      include: { items: true },
+    });
+
+    return this.mapPrismaOrder(updated);
+  }
+
+  private mapPrismaOrder(order: {
+    id: string;
+    orderCode: string;
+    customerName: string;
+    customerEmail: string;
+    customerPhone: string;
+    shippingAddress: string;
+    note: string | null;
+    currency: string;
+    paymentMethod: string;
+    paymentStatus: string;
+    orderStatus: string;
+    subtotalUsd: number;
+    shippingUsd: number;
+    taxUsd: number;
+    totalUsd: number;
+    convertedTotal: number;
+    createdAt: Date;
+    updatedAt: Date;
+    items: {
+      id: string;
+      printId: number;
+      title: string;
+      artist: string;
+      paper: string;
+      size: string;
+      signature: string;
+      frame: string;
+      quantity: number;
+      unitPriceUsd: number;
+      lineTotalUsd: number;
+    }[];
+  }): OrderRecord {
+    return {
+      id: order.id,
+      orderCode: order.orderCode,
+      customerName: order.customerName,
+      customerEmail: order.customerEmail,
+      customerPhone: order.customerPhone,
+      shippingAddress: order.shippingAddress,
+      note: order.note,
+      currency: order.currency as CurrencyCode,
+      paymentMethod: order.paymentMethod as PaymentMethod,
+      paymentStatus: order.paymentStatus as PaymentStatus,
+      orderStatus: order.orderStatus as OrderStatus,
+      subtotalUsd: order.subtotalUsd,
+      shippingUsd: order.shippingUsd,
+      taxUsd: order.taxUsd,
+      totalUsd: order.totalUsd,
+      convertedTotal: order.convertedTotal,
+      createdAt: order.createdAt.toISOString(),
+      updatedAt: order.updatedAt.toISOString(),
+      items: order.items.map((item) => ({
+        id: item.id,
+        printId: item.printId,
+        title: item.title,
+        artist: item.artist,
+        paper: item.paper,
+        size: item.size,
+        signature: item.signature,
+        frame: item.frame,
+        quantity: item.quantity,
+        unitPriceUsd: item.unitPriceUsd,
+        lineTotalUsd: item.lineTotalUsd,
+      })),
     };
   }
 }

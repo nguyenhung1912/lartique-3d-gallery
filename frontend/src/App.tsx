@@ -6,6 +6,7 @@
 import React, { useCallback } from 'react';
 import {
   BagDrawer,
+  CheckoutModal,
   GalleryCanvas,
   GalleryHud,
   ListView,
@@ -49,6 +50,8 @@ function GalleryApp() {
     cycleCurrency,
     bagItems,
     bagOpen,
+    checkoutOpen,
+    recentOrderCodes,
     bagCount,
     lastAddedKey,
     lastAddedNonce,
@@ -59,6 +62,9 @@ function GalleryApp() {
     clearBag,
     openBag,
     closeBag,
+    openCheckout,
+    closeCheckout,
+    recordOrderCode,
     savedPrintIds,
     toggleSavePrint,
     isPrintSaved,
@@ -108,7 +114,8 @@ function GalleryApp() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleanupFlyer, setActiveView]);
 
-  const isAnyModalOpen = searchOpen || sectionModal !== null || bagOpen;
+  const isAnyModalOpen =
+    searchOpen || sectionModal !== null || bagOpen || checkoutOpen;
 
   const sceneControls = useGalleryScene({
     onOpenPrint: handleOpenPrint,
@@ -125,7 +132,8 @@ function GalleryApp() {
     onStepBackToGallery: handleGoGallery,
     onToggleSearch: openSearch,
     onCloseModals: () => {
-      if (searchOpen) closeSearch();
+      if (checkoutOpen) closeCheckout();
+      else if (searchOpen) closeSearch();
       else if (sectionModal) closeSection();
       else if (bagOpen) closeBag();
     },
@@ -216,7 +224,22 @@ function GalleryApp() {
         onClose={closeBag}
         onUpdateQty={updateBagQty}
         onRemoveItem={removeBagItem}
-        onClearBag={clearBag}
+        onOpenCheckout={openCheckout}
+      />
+
+      <CheckoutModal
+        isOpen={checkoutOpen}
+        prints={prints}
+        currencies={currencies}
+        items={bagItems}
+        currency={currency}
+        orderSummary={orderSummary}
+        onClose={closeCheckout}
+        onOrderCreated={(order) => {
+          recordOrderCode(order.orderCode);
+          clearBag();
+        }}
+        onOpenOrderLookup={() => openSection('account')}
       />
 
       <UtilityModals
@@ -225,6 +248,7 @@ function GalleryApp() {
         prints={prints}
         currencies={currencies}
         savedPrintIds={savedPrintIds}
+        recentOrderCodes={recentOrderCodes}
         currency={currency}
         onCloseSearch={closeSearch}
         onCloseSection={closeSection}

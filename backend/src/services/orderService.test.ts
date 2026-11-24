@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test, { after } from 'node:test';
-import { disconnectDatabase } from '../config/prisma.js';
+import { disconnectDatabase, prisma } from '../config/prisma.js';
 import { currencyService } from './currencyService.js';
 import { orderService } from './orderService.js';
 import { printService } from './printService.js';
@@ -71,4 +71,68 @@ test('orderService correctly calculates line items, extra frame pricing, tax, an
   assert.equal(resultFreeShip.freeShippingApplied, true);
   assert.equal(resultFreeShip.tax, 14.4); // 8% of 180
   assert.equal(resultFreeShip.total, 194.4);
+});
+
+test('orderService creates, retrieves, and confirms payment for a real order', async () => {
+  await assert.rejects(
+    () =>
+      orderService.createOrder({
+        customerName: 'A',
+        customerEmail: 'invalid-email',
+        customerPhone: '123',
+        shippingAddress: 'VN',
+        paymentMethod: 'COD',
+        currency: 'USD',
+        items: [],
+      }),
+    /họ tên/i,
+  );
+
+  const created = await orderService.createOrder({
+    customerName: 'Nguyễn Minh Anh',
+    customerEmail: 'minhanh@example.com',
+    customerPhone: '0909123456',
+    shippingAddress: '123 Nguyễn Huệ, Quận 1, TP.HCM',
+    note: 'Giao giờ hành chính',
+    paymentMethod: 'VIETQR',
+    currency: 'USD',
+    items: [
+      {
+        printId: 0,
+        paper: 'Giấy mỹ thuật',
+        size: '11.7 × 16.5" (A3)',
+        signature: 'Không chữ ký',
+        frame: 'Classic Frame',
+        quantity: 1,
+      },
+    ],
+  });
+
+  assert.match(created.orderCode, /^ZW-\d{6}-[A-F0-9]{4}$/);
+  assert.equal(created.subtotalUsd, 90);
+  assert.equal(created.shippingUsd, 15);
+  assert.equal(created.taxUsd, 7.2);
+  assert.equal(created.totalUsd, 112.2);
+  assert.equal(created.paymentStatus, 'PENDING');
+  assert.equal(created.orderStatus, 'PENDING');
+  assert.equal(created.items.length, 1);
+
+  if (prisma) {
+    try {
+      const fetched = await orderService.getOrderByCode(created.orderCode);
+      assert.equal(fetched.orderCode, created.orderCode);
+      assert.equal(fetched.customerEmail, 'minhanh@example.com');
+
+      const paid = await orderService.confirmSandboxPayment(created.orderCode);
+      assert.equal(paid.paymentStatus, 'PAID');
+      assert.equal(paid.orderStatus, 'CONFIRMED');
+    } finally {
+      // Clean up test order and restore stock in Neon
+      await prisma.order.delete({ where: { orderCode: created.orderCode } });
+      await prisma.print.update({
+        where: { id: 0 },
+        data: { stock: { increment: 1 } },
+      });
+    }
+  }
 });

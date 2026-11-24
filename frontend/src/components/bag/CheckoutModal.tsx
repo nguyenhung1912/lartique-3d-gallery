@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { UserProfile } from '../../api/authApi';
 import {
   orderApi,
   OrderCalculationResult,
@@ -38,7 +39,6 @@ export const PAYMENT_STATUS_LABELS: Record<PaymentStatus, string> = {
 export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   COD: 'Thanh toán khi nhận hàng (COD)',
   VIETQR: 'Chuyển khoản ngân hàng (VietQR)',
-  CARD_SANDBOX: 'Thẻ quốc tế Visa / Mastercard (Sandbox)',
 };
 
 export function buildVietQrUrl(orderCode: string, totalUsd: number): string {
@@ -55,6 +55,7 @@ export function formatEstimatedVnd(totalUsd: number): string {
 
 interface CheckoutModalProps {
   isOpen: boolean;
+  user?: UserProfile | null;
   prints?: readonly PrintItem[];
   currencies?: CurrencyRateMap;
   items: BagLineItem[];
@@ -67,6 +68,7 @@ interface CheckoutModalProps {
 
 export function CheckoutModal({
   isOpen,
+  user = null,
   prints = PRINTS,
   currencies = CURRENCIES,
   items,
@@ -92,10 +94,16 @@ export function CheckoutModal({
     if (isOpen) {
       setErrorMsg(null);
       setCopiedCode(false);
+      if (user) {
+        setCustomerName((prev) => prev || user.fullName || '');
+        setCustomerEmail((prev) => prev || user.email || '');
+        setCustomerPhone((prev) => prev || user.phone || '');
+        setShippingAddress((prev) => prev || user.address || '');
+      }
     } else {
       setCreatedOrder(null);
     }
-  }, [isOpen]);
+  }, [isOpen, user]);
 
   if (!isOpen) return null;
 
@@ -434,12 +442,7 @@ export function CheckoutModal({
                     {
                       id: 'VIETQR' as const,
                       title: 'Chuyển khoản ngân hàng (VietQR)',
-                      desc: 'Tạo mã QR động kèm mã đơn hàng & xác nhận thanh toán Sandbox.',
-                    },
-                    {
-                      id: 'CARD_SANDBOX' as const,
-                      title: 'Thẻ Visa / Mastercard (Sandbox Demo)',
-                      desc: 'Duyệt thanh toán tức thì bằng thẻ test 4242 •••• 4242.',
+                      desc: 'Tạo mã QR động kèm mã đơn hàng & xác nhận thanh toán nhanh.',
                     },
                     {
                       id: 'COD' as const,
@@ -463,19 +466,6 @@ export function CheckoutModal({
                   </button>
                 ))}
               </div>
-
-              {paymentMethod === 'CARD_SANDBOX' && (
-                <div className="sandbox-card-box">
-                  <div className="checkout-label-mono">
-                    THẺ TEST SANDBOX (ĐIỀN SẴN)
-                  </div>
-                  <div className="sandbox-card-meta">
-                    <span>4242 •••• •••• 4242</span>
-                    <span>12/29</span>
-                    <span>CVC 424</span>
-                  </div>
-                </div>
-              )}
 
               {errorMsg && (
                 <p className="footer-error" role="alert" data-testid="checkout-error">

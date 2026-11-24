@@ -2356,3 +2356,66 @@ footer.site-footer {
     flex-direction: column;
   }
 }
+
+/* ======================== ACCOUNT & AUTH UI ======================== */
+.nav-account-btn {
+  position: relative;
+}
+
+.nav-account-dot {
+  position: absolute;
+  top: 2px;
+  right: 2px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2d6a4f;
+  border: 1.5px solid var(--page);
+}
+
+.account-header-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--ink-15);
+  background: rgba(255, 255, 255, 0.5);
+  margin-bottom: 14px;
+}
+
+.auth-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--ink-35);
+  margin-bottom: 16px;
+  gap: 4px;
+}
+
+.auth-tab-btn {
+  flex: 1;
+  padding: 9px 10px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  border-bottom: 2px solid transparent;
+  transition: color 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.auth-tab-btn:hover {
+  color: var(--ink);
+}
+
+.auth-tab-btn.is-active {
+  color: var(--ink);
+  font-weight: 500;
+  border-bottom-color: var(--ink);
+  background: rgba(252, 235, 147, 0.28);
+}
+
+.my-orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}

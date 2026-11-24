@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { checkDatabaseConnection } from '../config/prisma.js';
+import authRoutes from './authRoutes.js';
 import currencyRoutes from './currencyRoutes.js';
 import orderRoutes from './orderRoutes.js';
 import printRoutes from './printRoutes.js';
@@ -17,6 +18,7 @@ apiRouter.get('/health', async (_req, res) => {
   });
 });
 
+apiRouter.use('/auth', authRoutes);
 apiRouter.use('/prints', printRoutes);
 apiRouter.use('/currencies', currencyRoutes);
 apiRouter.use('/orders', orderRoutes);

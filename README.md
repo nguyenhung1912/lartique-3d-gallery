@@ -89,13 +89,19 @@ Hoặc chạy riêng lẻ từng phần:
 
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| `GET` | `/api/health` | Kiểm tra trạng thái hoạt động của server |
+| `GET` | `/api/health` | Kiểm tra trạng thái hoạt động của server & kết nối Neon PostgreSQL |
+| `POST` | `/api/auth/register` | Đăng ký tài khoản nhà sưu tầm (JWT + scrypt) |
+| `POST` | `/api/auth/login` | Đăng nhập và nhận JWT token |
+| `GET` | `/api/auth/me` | Lấy thông tin hồ sơ & danh sách tranh đã lưu |
+| `PATCH` | `/api/auth/me` | Cập nhật họ tên, số điện thoại, địa chỉ mặc định |
+| `POST` | `/api/auth/saved-prints/sync` | Đồng bộ danh sách tranh đã lưu từ trình duyệt lên tài khoản |
 | `GET` | `/api/prints` | Lấy danh sách tranh (hỗ trợ `search`, `artist`, `minPrice`, `maxPrice`) |
 | `GET` | `/api/prints/:id` | Lấy chi tiết tác phẩm theo ID |
 | `GET` | `/api/prints/options` | Lấy danh sách tùy chọn khung, giấy, kích thước, chính sách |
 | `GET` | `/api/currencies` | Lấy danh sách tiền tệ và tỷ giá hối đoái |
 | `POST` | `/api/orders/calculate` | Gửi danh sách giỏ hàng để server tính toán chính xác tổng tiền, phí ship, thuế |
-| `POST` | `/api/orders` | Tạo đơn hàng mới, trừ tồn kho và lưu vào Neon PostgreSQL |
+| `POST` | `/api/orders` | Tạo đơn hàng mới (gắn `userId` nếu đăng nhập), trừ tồn kho & gửi email |
+| `GET` | `/api/orders/my` | Lấy lịch sử đơn hàng của tài khoản đang đăng nhập |
 | `GET` | `/api/orders/:orderCode` | Tra cứu chi tiết và trạng thái đơn hàng theo mã `ZW-...` |
 | `POST` | `/api/orders/:orderCode/confirm-payment` | Xác nhận thanh toán Sandbox (VietQR) và cập nhật trạng thái đơn |
 | `POST` | `/api/subscribers` | Đăng ký email nhận bản tin sưu tầm (lưu vào Neon PostgreSQL) |

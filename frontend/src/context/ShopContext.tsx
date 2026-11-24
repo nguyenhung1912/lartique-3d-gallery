@@ -7,9 +7,11 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { authApi } from '../api/authApi.js';
 import { currencyApi } from '../api/currencyApi.js';
 import { orderApi, OrderCalculationResult } from '../api/orderApi.js';
 import { printApi } from '../api/printApi.js';
+import { useAuth } from './AuthContext.js';
 import {
   CURRENCIES,
   CurrencyCode,
@@ -136,6 +138,7 @@ function loadInitialRecentOrders(): string[] {
 const ShopContext = createContext<ShopContextType | null>(null);
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
+  const { user, isAuthenticated } = useAuth();
   const [prints, setPrints] = useState<readonly PrintItem[]>(PRINTS);
   const [currencies, setCurrencies] = useState<CurrencyRateMap>(CURRENCIES);
   const [isCatalogSynced, setIsCatalogSynced] = useState(false);
@@ -155,6 +158,38 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
   const [isCalculating, setIsCalculating] = useState(false);
 
   const debounceTimerRef = useRef<number | null>(null);
+  const syncedUserIdRef = useRef<string | null>(null);
+  const savedPrintIdsRef = useRef<number[]>(savedPrintIds);
+  savedPrintIdsRef.current = savedPrintIds;
+
+  // Sync saved prints with Neon PostgreSQL when user logs in
+  useEffect(() => {
+    if (!user) {
+      syncedUserIdRef.current = null;
+      return;
+    }
+
+    if (syncedUserIdRef.current === user.id) {
+      return;
+    }
+    syncedUserIdRef.current = user.id;
+
+    let active = true;
+    authApi
+      .syncSavedPrints(savedPrintIdsRef.current)
+      .then((res) => {
+        if (active && Array.isArray(res.savedPrintIds)) {
+          setSavedPrintIds(res.savedPrintIds);
+        }
+      })
+      .catch((err) => {
+        console.warn('Could not sync saved prints with account:', err);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [user]);
 
   // Sync live catalog & exchange rates from Backend (Neon PostgreSQL)
   useEffect(() => {
@@ -324,13 +359,29 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
     });
   }, []);
 
-  const toggleSavePrint = useCallback((printId: number) => {
-    setSavedPrintIds((prev) =>
-      prev.includes(printId)
-        ? prev.filter((id) => id !== printId)
-        : [...prev, printId],
-    );
-  }, []);
+  const toggleSavePrint = useCallback(
+    (printId: number) => {
+      setSavedPrintIds((prev) =>
+        prev.includes(printId)
+          ? prev.filter((id) => id !== printId)
+          : [...prev, printId],
+      );
+
+      if (isAuthenticated) {
+        authApi
+          .toggleSavedPrint(printId)
+          .then((res) => {
+            if (Array.isArray(res.savedPrintIds)) {
+              setSavedPrintIds(res.savedPrintIds);
+            }
+          })
+          .catch((err) => {
+            console.warn('Could not persist saved print toggle:', err);
+          });
+      }
+    },
+    [isAuthenticated],
+  );
 
   const isPrintSaved = useCallback(
     (printId: number) => savedPrintIds.includes(printId),

@@ -1,11 +1,12 @@
-import { NextFunction, Request, Response } from 'express';
+import { NextFunction, Response } from 'express';
+import { AuthenticatedRequest } from '../middleware/authMiddleware.js';
 import { orderService } from '../services/orderService.js';
 import { CreateOrderRequest, CurrencyCode } from '../types/index.js';
 import { sendSuccess } from '../utils/response.js';
 
 export class OrderController {
   public calculateOrder = async (
-    req: Request,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
@@ -22,13 +23,14 @@ export class OrderController {
   };
 
   public createOrder = async (
-    req: Request,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
     try {
       const order = await orderService.createOrder(
         req.body as CreateOrderRequest,
+        req.user?.userId,
       );
       sendSuccess(res, order, 201, 'Đặt hàng thành công.');
     } catch (error) {
@@ -36,8 +38,24 @@ export class OrderController {
     }
   };
 
+  public getMyOrders = async (
+    req: AuthenticatedRequest,
+    res: Response,
+    next: NextFunction,
+  ): Promise<void> => {
+    try {
+      const orders = await orderService.getOrdersByUser(
+        req.user!.userId,
+        req.user!.email,
+      );
+      sendSuccess(res, orders);
+    } catch (error) {
+      next(error);
+    }
+  };
+
   public getOrderByCode = async (
-    req: Request,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {
@@ -52,7 +70,7 @@ export class OrderController {
   };
 
   public confirmSandboxPayment = async (
-    req: Request,
+    req: AuthenticatedRequest,
     res: Response,
     next: NextFunction,
   ): Promise<void> => {

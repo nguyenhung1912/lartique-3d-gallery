@@ -14,6 +14,7 @@ import {
   PrintPage,
   UtilityModals,
 } from './components/index.js';
+import { AuthProvider, useAuth } from './context/AuthContext.js';
 import { GalleryProvider, useGallery } from './context/GalleryContext.js';
 import { ShopProvider, useShop } from './context/ShopContext.js';
 import { useFlyTransition } from './hooks/useFlyTransition.js';
@@ -21,6 +22,7 @@ import { useGalleryScene } from './hooks/useGalleryScene.js';
 import { ProjectedRect } from './types/index.js';
 
 function GalleryApp() {
+  const { user } = useAuth();
   const {
     activeView,
     setActiveView,
@@ -149,6 +151,7 @@ function GalleryApp() {
         currency={currency}
         bagCount={bagCount}
         savedCount={savedPrintIds.length}
+        userFullName={user?.fullName ?? null}
         onGoGallery={() => handleGoGallery()}
         onGoList={handleGoList}
         onOpenSearch={openSearch}
@@ -229,6 +232,7 @@ function GalleryApp() {
 
       <CheckoutModal
         isOpen={checkoutOpen}
+        user={user}
         prints={prints}
         currencies={currencies}
         items={bagItems}
@@ -260,10 +264,12 @@ function GalleryApp() {
 
 export default function App() {
   return (
-    <ShopProvider>
-      <GalleryProvider>
-        <GalleryApp />
-      </GalleryProvider>
-    </ShopProvider>
+    <AuthProvider>
+      <ShopProvider>
+        <GalleryProvider>
+          <GalleryApp />
+        </GalleryProvider>
+      </ShopProvider>
+    </AuthProvider>
   );
 }

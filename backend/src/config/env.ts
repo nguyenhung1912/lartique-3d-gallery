@@ -22,4 +22,10 @@ export const ENV = {
   CORS_ORIGINS: parseAllowedOrigins(rawCorsOrigin),
   DATABASE_URL: process.env.DATABASE_URL || '',
   DIRECT_URL: process.env.DIRECT_URL || '',
+  JWT_SECRET:
+    process.env.JWT_SECRET || 'zestwell-dev-jwt-secret-change-in-production',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  RESEND_API_KEY: process.env.RESEND_API_KEY || '',
+  EMAIL_FROM:
+    process.env.EMAIL_FROM || 'Zestwell Studio <onboarding@resend.dev>',
 } as const;

@@ -1,7 +1,7 @@
 import { apiClient } from './client.js';
 import { CurrencyCode } from '../data/prints.js';
 
-export type PaymentMethod = 'COD' | 'VIETQR' | 'CARD_SANDBOX';
+export type PaymentMethod = 'COD' | 'VIETQR';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED';
 export type OrderStatus =
   | 'PENDING'
@@ -113,6 +113,10 @@ export const orderApi = {
     return apiClient<OrderRecord>(
       `/orders/${encodeURIComponent(orderCode.trim().toUpperCase())}`,
     );
+  },
+
+  async getMyOrders(): Promise<OrderRecord[]> {
+    return apiClient<OrderRecord[]>('/orders/my');
   },
 
   async confirmPayment(orderCode: string): Promise<OrderRecord> {

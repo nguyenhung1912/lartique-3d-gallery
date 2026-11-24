@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { orderApi, OrderRecord } from '../../api/orderApi';
+import { useAuth } from '../../context/AuthContext';
 import { CurrencyRateMap } from '../../context/ShopContext';
 import {
   CURRENCIES,
@@ -18,6 +19,9 @@ import {
 } from '../bag/CheckoutModal';
 import { NavSectionModal } from '../layout/NavBar';
 import { PrintCrop } from '../print/PrintCrop';
+
+type GuestTab = 'login' | 'register' | 'lookup';
+type MemberTab = 'orders' | 'profile' | 'lookup';
 
 interface UtilityModalsProps {
   searchOpen: boolean;
@@ -44,15 +48,61 @@ export function UtilityModals({
   onCloseSection,
   onOpenPrintFromModal,
 }: UtilityModalsProps) {
+  const { user, isAuthenticated, login, register, updateProfile, logout } =
+    useAuth();
+
   const [query, setQuery] = useState('');
   const inputRef = useRef<HTMLInputElement | null>(null);
 
-  // Order lookup state for "account" modal
+  // Account modal tabs
+  const [guestTab, setGuestTab] = useState<GuestTab>('login');
+  const [memberTab, setMemberTab] = useState<MemberTab>('orders');
+
+  // Auth form states
+  const [authEmail, setAuthEmail] = useState('');
+  const [authPassword, setAuthPassword] = useState('');
+  const [authName, setAuthName] = useState('');
+  const [authPhone, setAuthPhone] = useState('');
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  // Profile edit states
+  const [profileName, setProfileName] = useState('');
+  const [profilePhone, setProfilePhone] = useState('');
+  const [profileAddress, setProfileAddress] = useState('');
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileNotice, setProfileNotice] = useState<string | null>(null);
+
+  // Authenticated order history
+  const [myOrders, setMyOrders] = useState<OrderRecord[]>([]);
+  const [myOrdersLoading, setMyOrdersLoading] = useState(false);
+  const [myOrdersError, setMyOrdersError] = useState<string | null>(null);
+
+  // Order lookup state
   const [orderLookupCode, setOrderLookupCode] = useState('');
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState<string | null>(null);
   const [lookedUpOrder, setLookedUpOrder] = useState<OrderRecord | null>(null);
-  const [confirmingPay, setConfirmingPay] = useState(false);
+  const [confirmingOrderCode, setConfirmingOrderCode] = useState<string | null>(
+    null,
+  );
+
+  const loadMyOrders = useCallback(async () => {
+    setMyOrdersError(null);
+    setMyOrdersLoading(true);
+    try {
+      const list = await orderApi.getMyOrders();
+      setMyOrders(list);
+    } catch (err) {
+      setMyOrdersError(
+        err instanceof Error
+          ? err.message
+          : 'Không thể tải lịch sử đơn hàng lúc này.',
+      );
+    } finally {
+      setMyOrdersLoading(false);
+    }
+  }, []);
 
   const runOrderLookup = useCallback(async (rawCode: string) => {
     const code = rawCode.trim().toUpperCase();
@@ -86,33 +136,276 @@ export function UtilityModals({
   }, [searchOpen]);
 
   useEffect(() => {
-    if (sectionModal === 'account') {
-      setLookupError(null);
-      if (recentOrderCodes.length > 0 && !lookedUpOrder) {
-        setOrderLookupCode(recentOrderCodes[0]);
-        runOrderLookup(recentOrderCodes[0]);
-      }
+    if (sectionModal !== 'account') return;
+    setAuthError(null);
+    setProfileNotice(null);
+    setLookupError(null);
+
+    if (user) {
+      setProfileName(user.fullName);
+      setProfilePhone(user.phone ?? '');
+      setProfileAddress(user.address ?? '');
+      loadMyOrders();
+    } else if (recentOrderCodes.length > 0 && !orderLookupCode) {
+      setOrderLookupCode(recentOrderCodes[0]);
     }
-  }, [sectionModal, recentOrderCodes, lookedUpOrder, runOrderLookup]);
+  }, [sectionModal, user, loadMyOrders, recentOrderCodes, orderLookupCode]);
+
+  const handleLogin = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSubmitting(true);
+    try {
+      await login({ email: authEmail, password: authPassword });
+      setAuthPassword('');
+      setMemberTab('orders');
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Đăng nhập không thành công.',
+      );
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setAuthError(null);
+    setAuthSubmitting(true);
+    try {
+      await register({
+        fullName: authName,
+        email: authEmail,
+        password: authPassword,
+        phone: authPhone || undefined,
+      });
+      setAuthPassword('');
+      setMemberTab('orders');
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Đăng ký không thành công.',
+      );
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
+
+  const handleSaveProfile = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    setProfileNotice(null);
+    setAuthError(null);
+    setProfileSaving(true);
+    try {
+      await updateProfile({
+        fullName: profileName,
+        phone: profilePhone,
+        address: profileAddress,
+      });
+      setProfileNotice('Đã lưu thay đổi hồ sơ vào tài khoản.');
+    } catch (err) {
+      setAuthError(
+        err instanceof Error ? err.message : 'Không thể cập nhật hồ sơ.',
+      );
+    } finally {
+      setProfileSaving(false);
+    }
+  };
 
   const handleConfirmOrderPayment = async (orderCode: string) => {
     setLookupError(null);
-    setConfirmingPay(true);
+    setMyOrdersError(null);
+    setConfirmingOrderCode(orderCode);
     try {
       const updated = await orderApi.confirmPayment(orderCode);
-      setLookedUpOrder(updated);
+      setLookedUpOrder((prev) =>
+        prev?.orderCode === orderCode ? updated : prev,
+      );
+      setMyOrders((prev) =>
+        prev.map((o) => (o.orderCode === orderCode ? updated : o)),
+      );
     } catch (err) {
-      setLookupError(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Không thể xác nhận thanh toán lúc này.',
-      );
+          : 'Không thể xác nhận thanh toán lúc này.';
+      setLookupError(msg);
+      setMyOrdersError(msg);
     } finally {
-      setConfirmingPay(false);
+      setConfirmingOrderCode(null);
     }
   };
 
   if (!searchOpen && !sectionModal) return null;
+
+  const renderOrderCard = (order: OrderRecord, keyPrefix: string) => (
+    <div
+      key={`${keyPrefix}-${order.orderCode}`}
+      className="order-detail-card"
+      data-testid={`${keyPrefix}-order-card`}
+    >
+      <div className="order-detail-header">
+        <div>
+          <div className="checkout-label-mono">MÃ ĐƠN</div>
+          <div className="checkout-order-code" style={{ fontSize: 17 }}>
+            {order.orderCode}
+          </div>
+        </div>
+        <div className="order-status-row" style={{ margin: 0 }}>
+          <span className="order-status-badge">
+            {ORDER_STATUS_LABELS[order.orderStatus]}
+          </span>
+          <span
+            className={`order-status-badge ${
+              order.paymentStatus === 'PAID' ? 'is-paid' : 'is-pending'
+            }`}
+          >
+            {PAYMENT_STATUS_LABELS[order.paymentStatus]}
+          </span>
+        </div>
+      </div>
+
+      <div className="checkout-meta-text" style={{ marginTop: 8 }}>
+        <strong>{order.customerName}</strong> · {order.customerPhone} ·{' '}
+        {order.customerEmail}
+        <br />
+        {order.shippingAddress}
+        <br />
+        {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+      </div>
+
+      <div className="checkout-items-list" style={{ marginTop: 10 }}>
+        {order.items.map((item) => {
+          const frameLabel =
+            FRAME_OPTIONS.find((f) => f.id === item.frame)?.label ?? item.frame;
+          return (
+            <div key={item.id} className="checkout-summary-item">
+              <PrintCrop
+                printId={item.printId}
+                style={{ width: 38, aspectRatio: '3 / 4', flexShrink: 0 }}
+              />
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div className="drawer-item-title">{item.title}</div>
+                <div className="drawer-item-artist">
+                  {item.size} · {frameLabel} · SL: {item.quantity}
+                </div>
+              </div>
+              <div className="drawer-subtotal-val" style={{ fontSize: 12 }}>
+                {formatMoney(
+                  item.lineTotalUsd,
+                  order.currency,
+                  true,
+                  currencies,
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="checkout-totals" style={{ marginTop: 8 }}>
+        <div className="checkout-total-row is-grand">
+          <span>Tổng cộng</span>
+          <span className="drawer-subtotal-val">
+            {formatMoney(order.totalUsd, order.currency, true, currencies)}
+          </span>
+        </div>
+      </div>
+
+      {order.paymentMethod === 'VIETQR' &&
+        order.paymentStatus === 'PENDING' && (
+          <div className="order-qr-box" style={{ marginTop: 12 }}>
+            <img
+              src={buildVietQrUrl(order.orderCode, order.totalUsd)}
+              alt={`VietQR ${order.orderCode}`}
+              className="order-qr-img"
+            />
+            <div className="order-qr-info">
+              <div className="checkout-label-mono">CHỜ CHUYỂN KHOẢN VIETQR</div>
+              <p className="checkout-meta-text">
+                {formatEstimatedVnd(order.totalUsd)} · Nội dung:{' '}
+                <strong>ZESTWELL {order.orderCode}</strong>
+              </p>
+              <button
+                type="button"
+                className="drawer-checkout-btn"
+                disabled={confirmingOrderCode === order.orderCode}
+                onClick={() => handleConfirmOrderPayment(order.orderCode)}
+              >
+                {confirmingOrderCode === order.orderCode
+                  ? 'ĐANG XÁC NHẬN…'
+                  : 'XÁC NHẬN THANH TOÁN (SANDBOX)'}
+              </button>
+            </div>
+          </div>
+        )}
+    </div>
+  );
+
+  const renderOrderLookupPanel = () => (
+    <div>
+      <p className="page-desc" style={{ marginTop: 0, maxWidth: 'none' }}>
+        Nhập mã đơn hàng (ví dụ <code>ZW-261124-XXXX</code>) để xem trạng thái
+        thực tế từ hệ thống.
+      </p>
+
+      <form
+        className="order-lookup-bar"
+        onSubmit={(e) => {
+          e.preventDefault();
+          runOrderLookup(orderLookupCode);
+        }}
+      >
+        <input
+          type="text"
+          className="checkout-input"
+          placeholder="Nhập mã đơn hàng ZW-..."
+          value={orderLookupCode}
+          onChange={(e) => setOrderLookupCode(e.target.value)}
+          aria-label="Mã đơn hàng cần tra cứu"
+          data-testid="order-lookup-input"
+        />
+        <button
+          type="submit"
+          className="footer-submit-btn"
+          disabled={lookupLoading}
+          data-testid="order-lookup-submit"
+        >
+          {lookupLoading ? 'ĐANG TÌM…' : 'TRA CỨU'}
+        </button>
+      </form>
+
+      {recentOrderCodes.length > 0 && (
+        <div className="recent-orders-wrap">
+          <div className="checkout-label-mono">ĐƠN HÀNG GẦN ĐÂY</div>
+          <div className="chip-row" style={{ marginTop: 6 }}>
+            {recentOrderCodes.map((code) => (
+              <button
+                key={code}
+                type="button"
+                className={`chip-btn ${
+                  lookedUpOrder?.orderCode === code ? 'is-selected' : ''
+                }`}
+                onClick={() => {
+                  setOrderLookupCode(code);
+                  runOrderLookup(code);
+                }}
+              >
+                {code}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {lookupError && (
+        <p className="footer-error" role="alert" style={{ marginTop: 10 }}>
+          {lookupError}
+        </p>
+      )}
+
+      {lookedUpOrder && renderOrderCard(lookedUpOrder, 'lookup')}
+    </div>
+  );
 
   if (searchOpen) {
     const normalized = query.trim().toLowerCase();
@@ -201,197 +494,355 @@ export function UtilityModals({
         onClick={onCloseSection}
         role="dialog"
         aria-modal="true"
-        aria-label="Hồ sơ nhà sưu tầm & Tra cứu đơn hàng"
+        aria-label="Tài khoản nhà sưu tầm & Tra cứu đơn hàng"
       >
         <div
           className="modal-card order-lookup-modal"
           onClick={(e) => e.stopPropagation()}
         >
           <div className="modal-head">
-            <h2 className="modal-heading">Tra cứu đơn hàng</h2>
+            <h2 className="modal-heading">
+              {isAuthenticated ? 'Hồ sơ nhà sưu tầm' : 'Tài khoản & Đơn hàng'}
+            </h2>
             <button
               type="button"
               className="drawer-close"
               onClick={onCloseSection}
-              aria-label="Đóng tra cứu đơn hàng"
+              aria-label="Đóng tài khoản"
             >
               ×
             </button>
           </div>
 
-          <p className="page-desc" style={{ marginTop: 0, maxWidth: 'none' }}>
-            Nhập mã đơn hàng (ví dụ <code>ZW-261125-XXXX</code>) để xem trạng thái
-            thực tế từ hệ thống. Tranh đã lưu: <strong>{savedPrintIds.length}</strong>.
-          </p>
-
-          <form
-            className="order-lookup-bar"
-            onSubmit={(e) => {
-              e.preventDefault();
-              runOrderLookup(orderLookupCode);
-            }}
-          >
-            <input
-              type="text"
-              className="checkout-input"
-              placeholder="Nhập mã đơn hàng ZW-..."
-              value={orderLookupCode}
-              onChange={(e) => setOrderLookupCode(e.target.value)}
-              aria-label="Mã đơn hàng cần tra cứu"
-              data-testid="order-lookup-input"
-            />
-            <button
-              type="submit"
-              className="footer-submit-btn"
-              disabled={lookupLoading}
-              data-testid="order-lookup-submit"
-            >
-              {lookupLoading ? 'ĐANG TÌM…' : 'TRA CỨU'}
-            </button>
-          </form>
-
-          {recentOrderCodes.length > 0 && (
-            <div className="recent-orders-wrap">
-              <div className="checkout-label-mono">ĐƠN HÀNG GẦN ĐÂY</div>
-              <div className="chip-row" style={{ marginTop: 6 }}>
-                {recentOrderCodes.map((code) => (
-                  <button
-                    key={code}
-                    type="button"
-                    className={`chip-btn ${
-                      lookedUpOrder?.orderCode === code ? 'is-selected' : ''
-                    }`}
-                    onClick={() => {
-                      setOrderLookupCode(code);
-                      runOrderLookup(code);
-                    }}
-                  >
-                    {code}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {lookupError && (
-            <p className="footer-error" role="alert" style={{ marginTop: 10 }}>
-              {lookupError}
-            </p>
-          )}
-
-          {lookedUpOrder && (
-            <div className="order-detail-card" data-testid="order-lookup-result">
-              <div className="order-detail-header">
+          {isAuthenticated && user ? (
+            <>
+              <div className="account-header-bar">
                 <div>
-                  <div className="checkout-label-mono">MÃ ĐƠN</div>
-                  <div className="checkout-order-code" style={{ fontSize: 18 }}>
-                    {lookedUpOrder.orderCode}
+                  <div className="drawer-item-title" data-testid="auth-user-name">
+                    {user.fullName}
+                  </div>
+                  <div className="drawer-item-artist">
+                    {user.email} · {savedPrintIds.length} tranh đã lưu
                   </div>
                 </div>
-                <div className="order-status-row" style={{ margin: 0 }}>
-                  <span className="order-status-badge">
-                    {ORDER_STATUS_LABELS[lookedUpOrder.orderStatus]}
-                  </span>
-                  <span
-                    className={`order-status-badge ${
-                      lookedUpOrder.paymentStatus === 'PAID'
-                        ? 'is-paid'
-                        : 'is-pending'
-                    }`}
-                  >
-                    {PAYMENT_STATUS_LABELS[lookedUpOrder.paymentStatus]}
-                  </span>
+                <button
+                  type="button"
+                  className="chip-btn"
+                  onClick={() => {
+                    logout();
+                    setMyOrders([]);
+                    setGuestTab('login');
+                  }}
+                  data-testid="auth-logout-btn"
+                >
+                  ĐĂNG XUẤT
+                </button>
+              </div>
+
+              <div className="auth-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={memberTab === 'orders'}
+                  className={`auth-tab-btn ${memberTab === 'orders' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setMemberTab('orders');
+                    loadMyOrders();
+                  }}
+                >
+                  Đơn hàng của tôi ({myOrders.length})
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={memberTab === 'profile'}
+                  className={`auth-tab-btn ${memberTab === 'profile' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setMemberTab('profile');
+                    setProfileNotice(null);
+                    setAuthError(null);
+                  }}
+                >
+                  Hồ sơ
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={memberTab === 'lookup'}
+                  className={`auth-tab-btn ${memberTab === 'lookup' ? 'is-active' : ''}`}
+                  onClick={() => setMemberTab('lookup')}
+                >
+                  Tra cứu mã
+                </button>
+              </div>
+
+              {memberTab === 'orders' && (
+                <div className="my-orders-list" data-testid="my-orders-list">
+                  {myOrdersLoading && (
+                    <p className="page-desc" style={{ marginTop: 0 }}>
+                      Đang tải lịch sử đơn hàng…
+                    </p>
+                  )}
+                  {myOrdersError && (
+                    <p className="footer-error" role="alert">
+                      {myOrdersError}
+                    </p>
+                  )}
+                  {!myOrdersLoading && myOrders.length === 0 && (
+                    <p className="page-desc" style={{ marginTop: 0 }}>
+                      Bạn chưa có đơn hàng nào gắn với tài khoản này. Các đơn đặt
+                      khi đăng nhập sẽ hiển thị tự động tại đây.
+                    </p>
+                  )}
+                  {myOrders.map((order) => renderOrderCard(order, 'my'))}
                 </div>
-              </div>
+              )}
 
-              <div className="checkout-meta-text" style={{ marginTop: 10 }}>
-                <strong>{lookedUpOrder.customerName}</strong> ·{' '}
-                {lookedUpOrder.customerPhone} · {lookedUpOrder.customerEmail}
-                <br />
-                {lookedUpOrder.shippingAddress}
-                <br />
-                Thanh toán: {PAYMENT_METHOD_LABELS[lookedUpOrder.paymentMethod]}
-              </div>
-
-              <div className="checkout-items-list" style={{ marginTop: 12 }}>
-                {lookedUpOrder.items.map((item) => {
-                  const frameLabel =
-                    FRAME_OPTIONS.find((f) => f.id === item.frame)?.label ??
-                    item.frame;
-                  return (
-                    <div key={item.id} className="checkout-summary-item">
-                      <PrintCrop
-                        printId={item.printId}
-                        style={{ width: 38, aspectRatio: '3 / 4', flexShrink: 0 }}
-                      />
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div className="drawer-item-title">{item.title}</div>
-                        <div className="drawer-item-artist">
-                          {item.size} · {frameLabel} · SL: {item.quantity}
-                        </div>
-                      </div>
-                      <div className="drawer-subtotal-val" style={{ fontSize: 12 }}>
-                        {formatMoney(
-                          item.lineTotalUsd,
-                          lookedUpOrder.currency,
-                          true,
-                          currencies,
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="checkout-totals" style={{ marginTop: 10 }}>
-                <div className="checkout-total-row is-grand">
-                  <span>Tổng cộng</span>
-                  <span className="drawer-subtotal-val">
-                    {formatMoney(
-                      lookedUpOrder.totalUsd,
-                      lookedUpOrder.currency,
-                      true,
-                      currencies,
-                    )}
-                  </span>
-                </div>
-              </div>
-
-              {lookedUpOrder.paymentMethod === 'VIETQR' &&
-                lookedUpOrder.paymentStatus === 'PENDING' && (
-                  <div className="order-qr-box" style={{ marginTop: 12 }}>
-                    <img
-                      src={buildVietQrUrl(
-                        lookedUpOrder.orderCode,
-                        lookedUpOrder.totalUsd,
-                      )}
-                      alt={`VietQR ${lookedUpOrder.orderCode}`}
-                      className="order-qr-img"
+              {memberTab === 'profile' && (
+                <form onSubmit={handleSaveProfile} noValidate>
+                  <div className="checkout-field">
+                    <label
+                      htmlFor="profile-fullname"
+                      className="checkout-label-mono"
+                    >
+                      Họ và tên
+                    </label>
+                    <input
+                      id="profile-fullname"
+                      type="text"
+                      className="checkout-input"
+                      value={profileName}
+                      onChange={(e) => setProfileName(e.target.value)}
+                      required
                     />
-                    <div className="order-qr-info">
-                      <div className="checkout-label-mono">
-                        CHỜ CHUYỂN KHOẢN VIETQR
-                      </div>
-                      <p className="checkout-meta-text">
-                        {formatEstimatedVnd(lookedUpOrder.totalUsd)} · Nội dung:{' '}
-                        <strong>ZESTWELL {lookedUpOrder.orderCode}</strong>
-                      </p>
-                      <button
-                        type="button"
-                        className="drawer-checkout-btn"
-                        disabled={confirmingPay}
-                        onClick={() =>
-                          handleConfirmOrderPayment(lookedUpOrder.orderCode)
-                        }
+                  </div>
+                  <div className="checkout-field">
+                    <label
+                      htmlFor="profile-phone"
+                      className="checkout-label-mono"
+                    >
+                      Số điện thoại mặc định
+                    </label>
+                    <input
+                      id="profile-phone"
+                      type="tel"
+                      className="checkout-input"
+                      placeholder="0909 123 456"
+                      value={profilePhone}
+                      onChange={(e) => setProfilePhone(e.target.value)}
+                    />
+                  </div>
+                  <div className="checkout-field">
+                    <label
+                      htmlFor="profile-address"
+                      className="checkout-label-mono"
+                    >
+                      Địa chỉ giao hàng mặc định
+                    </label>
+                    <input
+                      id="profile-address"
+                      type="text"
+                      className="checkout-input"
+                      placeholder="Số nhà, đường, quận/huyện, tỉnh/TP"
+                      value={profileAddress}
+                      onChange={(e) => setProfileAddress(e.target.value)}
+                    />
+                  </div>
+                  {authError && (
+                    <p className="footer-error" role="alert">
+                      {authError}
+                    </p>
+                  )}
+                  {profileNotice && (
+                    <p className="footer-subscribed" role="status">
+                      {profileNotice}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="drawer-checkout-btn"
+                    style={{ marginTop: 10 }}
+                    disabled={profileSaving}
+                  >
+                    {profileSaving ? 'ĐANG LƯU…' : 'LƯU HỒ SƠ'}
+                  </button>
+                </form>
+              )}
+
+              {memberTab === 'lookup' && renderOrderLookupPanel()}
+            </>
+          ) : (
+            <>
+              <div className="auth-tabs" role="tablist">
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={guestTab === 'login'}
+                  className={`auth-tab-btn ${guestTab === 'login' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setGuestTab('login');
+                    setAuthError(null);
+                  }}
+                >
+                  Đăng nhập
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={guestTab === 'register'}
+                  className={`auth-tab-btn ${guestTab === 'register' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setGuestTab('register');
+                    setAuthError(null);
+                  }}
+                >
+                  Đăng ký
+                </button>
+                <button
+                  type="button"
+                  role="tab"
+                  aria-selected={guestTab === 'lookup'}
+                  className={`auth-tab-btn ${guestTab === 'lookup' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setGuestTab('lookup');
+                    setAuthError(null);
+                  }}
+                >
+                  Tra cứu đơn
+                </button>
+              </div>
+
+              {guestTab === 'login' && (
+                <form onSubmit={handleLogin} noValidate>
+                  <div className="checkout-field">
+                    <label htmlFor="login-email" className="checkout-label-mono">
+                      Email
+                    </label>
+                    <input
+                      id="login-email"
+                      type="email"
+                      className="checkout-input"
+                      placeholder="collector@studio.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="checkout-field">
+                    <label
+                      htmlFor="login-password"
+                      className="checkout-label-mono"
+                    >
+                      Mật khẩu
+                    </label>
+                    <input
+                      id="login-password"
+                      type="password"
+                      className="checkout-input"
+                      placeholder="••••••••"
+                      value={authPassword}
+                      onChange={(e) => setAuthPassword(e.target.value)}
+                      required
+                    />
+                  </div>
+                  {authError && (
+                    <p className="footer-error" role="alert">
+                      {authError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="drawer-checkout-btn"
+                    style={{ marginTop: 10 }}
+                    disabled={authSubmitting}
+                    data-testid="auth-login-submit"
+                  >
+                    {authSubmitting ? 'ĐANG ĐĂNG NHẬP…' : 'ĐĂNG NHẬP →'}
+                  </button>
+                </form>
+              )}
+
+              {guestTab === 'register' && (
+                <form onSubmit={handleRegister} noValidate>
+                  <div className="checkout-field">
+                    <label htmlFor="reg-name" className="checkout-label-mono">
+                      Họ và tên *
+                    </label>
+                    <input
+                      id="reg-name"
+                      type="text"
+                      className="checkout-input"
+                      placeholder="Nguyễn Minh Anh"
+                      value={authName}
+                      onChange={(e) => setAuthName(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="checkout-field">
+                    <label htmlFor="reg-email" className="checkout-label-mono">
+                      Email *
+                    </label>
+                    <input
+                      id="reg-email"
+                      type="email"
+                      className="checkout-input"
+                      placeholder="collector@studio.com"
+                      value={authEmail}
+                      onChange={(e) => setAuthEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                  <div className="checkout-row-2">
+                    <div className="checkout-field">
+                      <label htmlFor="reg-phone" className="checkout-label-mono">
+                        Số điện thoại
+                      </label>
+                      <input
+                        id="reg-phone"
+                        type="tel"
+                        className="checkout-input"
+                        placeholder="0909 123 456"
+                        value={authPhone}
+                        onChange={(e) => setAuthPhone(e.target.value)}
+                      />
+                    </div>
+                    <div className="checkout-field">
+                      <label
+                        htmlFor="reg-password"
+                        className="checkout-label-mono"
                       >
-                        {confirmingPay
-                          ? 'ĐANG XÁC NHẬN…'
-                          : 'XÁC NHẬN THANH TOÁN (SANDBOX)'}
-                      </button>
+                        Mật khẩu (≥ 6 ký tự) *
+                      </label>
+                      <input
+                        id="reg-password"
+                        type="password"
+                        className="checkout-input"
+                        placeholder="••••••••"
+                        value={authPassword}
+                        onChange={(e) => setAuthPassword(e.target.value)}
+                        required
+                      />
                     </div>
                   </div>
-                )}
-            </div>
+                  {authError && (
+                    <p className="footer-error" role="alert">
+                      {authError}
+                    </p>
+                  )}
+                  <button
+                    type="submit"
+                    className="drawer-checkout-btn"
+                    style={{ marginTop: 10 }}
+                    disabled={authSubmitting}
+                    data-testid="auth-register-submit"
+                  >
+                    {authSubmitting ? 'ĐANG TẠO TÀI KHOẢN…' : 'TẠO TÀI KHOẢN →'}
+                  </button>
+                </form>
+              )}
+
+              {guestTab === 'lookup' && renderOrderLookupPanel()}
+            </>
           )}
         </div>
       </div>

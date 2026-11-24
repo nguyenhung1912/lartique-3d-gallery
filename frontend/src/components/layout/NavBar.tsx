@@ -16,6 +16,7 @@ interface NavBarProps {
   currency: CurrencyCode;
   bagCount: number;
   savedCount: number;
+  userFullName?: string | null;
   onGoGallery: () => void;
   onGoList: () => void;
   onOpenSearch: () => void;
@@ -30,6 +31,7 @@ export function NavBar({
   currency,
   bagCount,
   savedCount,
+  userFullName = null,
   onGoGallery,
   onGoList,
   onOpenSearch,
@@ -117,9 +119,15 @@ export function NavBar({
           type="button"
           className="nav-icon-btn nav-account-btn"
           onClick={() => onOpenSection('account')}
-          aria-label="Tài khoản nhà sưu tầm"
+          aria-label={
+            userFullName
+              ? `Tài khoản: ${userFullName}`
+              : 'Tài khoản nhà sưu tầm & Tra cứu đơn hàng'
+          }
+          title={userFullName ? `Đã đăng nhập: ${userFullName}` : 'Tài khoản'}
         >
           <AccountIcon className="nav-icon-svg" />
+          {userFullName && <span className="nav-account-dot" aria-hidden="true" />}
         </button>
 
         <button

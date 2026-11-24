@@ -1,5 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import { BadRequestError } from '../utils/errors.js';
+import { emailService } from './emailService.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -39,6 +40,8 @@ export class SubscriberService {
     const created = await prisma.subscriber.create({
       data: { email },
     });
+
+    void emailService.sendNewsletterWelcome(created.email);
 
     return {
       email: created.email,

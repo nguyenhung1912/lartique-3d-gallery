@@ -70,7 +70,7 @@ export interface OrderCalculationSummary {
   freeShippingApplied: boolean;
 }
 
-export type PaymentMethod = 'COD' | 'VIETQR' | 'CARD_SANDBOX';
+export type PaymentMethod = 'COD' | 'VIETQR';
 export type PaymentStatus = 'PENDING' | 'PAID' | 'FAILED';
 export type OrderStatus =
   | 'PENDING'
@@ -79,6 +79,47 @@ export type OrderStatus =
   | 'SHIPPED'
   | 'DELIVERED'
   | 'CANCELLED';
+
+export interface JwtPayload {
+  userId: string;
+  email: string;
+  role: string;
+}
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  fullName: string;
+  phone: string | null;
+  address: string | null;
+  role: string;
+  savedPrintIds: number[];
+  createdAt: string;
+}
+
+export interface AuthResponse {
+  token: string;
+  user: UserProfile;
+}
+
+export interface RegisterRequest {
+  email: string;
+  password: string;
+  fullName: string;
+  phone?: string;
+  address?: string;
+}
+
+export interface LoginRequest {
+  email: string;
+  password: string;
+}
+
+export interface UpdateProfileRequest {
+  fullName?: string;
+  phone?: string;
+  address?: string;
+}
 
 export interface CreateOrderRequest {
   customerName: string;

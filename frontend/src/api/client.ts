@@ -39,6 +39,30 @@ export function resolveApiBaseUrl(rawUrl?: string): string {
   return withoutTrailingSlash;
 }
 
+export const AUTH_TOKEN_STORAGE_KEY = 'zestwell:auth_token:v1';
+
+export function getStoredAuthToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredAuthToken(token: string | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (token) {
+      window.localStorage.setItem(AUTH_TOKEN_STORAGE_KEY, token);
+    } else {
+      window.localStorage.removeItem(AUTH_TOKEN_STORAGE_KEY);
+    }
+  } catch {
+    // Ignore private mode storage errors
+  }
+}
+
 const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_URL);
 
 export async function apiClient<T>(
@@ -46,15 +70,19 @@ export async function apiClient<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
+  const token = getStoredAuthToken();
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Accept: 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...(options.headers as Record<string, string> | undefined),
+  };
 
   const config: RequestInit = {
     credentials: 'include',
     ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      Accept: 'application/json',
-      ...options.headers,
-    },
+    headers,
   };
 
   try {

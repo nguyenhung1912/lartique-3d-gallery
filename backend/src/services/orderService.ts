@@ -15,15 +15,12 @@ import {
 } from '../types/index.js';
 import { BadRequestError, NotFoundError } from '../utils/errors.js';
 import { currencyService } from './currencyService.js';
+import { emailService } from './emailService.js';
 import { printService } from './printService.js';
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const PHONE_REGEX = /^[0-9+\-\s().]{8,20}$/;
-const VALID_PAYMENT_METHODS: readonly PaymentMethod[] = [
-  'COD',
-  'VIETQR',
-  'CARD_SANDBOX',
-];
+const VALID_PAYMENT_METHODS: readonly PaymentMethod[] = ['COD', 'VIETQR'];
 
 function generateOrderCode(): string {
   const now = new Date();
@@ -110,7 +107,10 @@ export class OrderService {
     };
   }
 
-  public async createOrder(payload: CreateOrderRequest): Promise<OrderRecord> {
+  public async createOrder(
+    payload: CreateOrderRequest,
+    userId?: string,
+  ): Promise<OrderRecord> {
     const customerName = (payload.customerName || '').trim();
     const customerEmail = (payload.customerEmail || '').trim().toLowerCase();
     const customerPhone = (payload.customerPhone || '').trim();
@@ -138,8 +138,7 @@ export class OrderService {
     const summary = await this.calculateOrder(payload.items, currency);
     const orderCode = generateOrderCode();
 
-    const paymentStatus: PaymentStatus =
-      paymentMethod === 'CARD_SANDBOX' ? 'PAID' : 'PENDING';
+    const paymentStatus: PaymentStatus = 'PENDING';
     const orderStatus: OrderStatus =
       paymentMethod === 'VIETQR' ? 'PENDING' : 'CONFIRMED';
 
@@ -209,6 +208,7 @@ export class OrderService {
       return tx.order.create({
         data: {
           orderCode,
+          userId: userId || null,
           customerName,
           customerEmail,
           customerPhone,
@@ -242,7 +242,33 @@ export class OrderService {
       });
     });
 
-    return this.mapPrismaOrder(created);
+    const record = this.mapPrismaOrder(created);
+    void emailService.sendOrderConfirmation(record);
+    return record;
+  }
+
+  public async getOrdersByUser(
+    userId: string,
+    email?: string,
+  ): Promise<OrderRecord[]> {
+    if (!prisma) {
+      return [];
+    }
+
+    const whereClause = email
+      ? {
+          OR: [{ userId }, { customerEmail: email.toLowerCase() }],
+        }
+      : { userId };
+
+    const orders = await prisma.order.findMany({
+      where: whereClause,
+      include: { items: true },
+      orderBy: { createdAt: 'desc' },
+      take: 30,
+    });
+
+    return orders.map((order) => this.mapPrismaOrder(order));
   }
 
   public async getOrderByCode(rawOrderCode: string): Promise<OrderRecord> {
@@ -300,7 +326,9 @@ export class OrderService {
       include: { items: true },
     });
 
-    return this.mapPrismaOrder(updated);
+    const record = this.mapPrismaOrder(updated);
+    void emailService.sendPaymentConfirmed(record);
+    return record;
   }
 
   private mapPrismaOrder(order: {

@@ -4,14 +4,14 @@ import { CurrencyCode } from '../types/index.js';
 import { sendSuccess } from '../utils/response.js';
 
 export class OrderController {
-  public calculateOrder = (
+  public calculateOrder = async (
     req: Request,
     res: Response,
     next: NextFunction,
-  ): void => {
+  ): Promise<void> => {
     try {
       const { items, currency } = req.body;
-      const result = orderService.calculateOrder(
+      const result = await orderService.calculateOrder(
         items,
         (currency as CurrencyCode) || 'USD',
       );

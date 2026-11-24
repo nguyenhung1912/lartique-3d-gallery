@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { CurrencyCode, PRINTS } from '../../data/prints';
+import { CurrencyRateMap } from '../../context/ShopContext';
+import { CURRENCIES, CurrencyCode, PRINTS, PrintItem } from '../../data/prints';
 import { formatMoney } from '../../utils/galleryMath';
 import { NavSectionModal } from '../layout/NavBar';
 import { PrintCrop } from '../print/PrintCrop';
@@ -7,6 +8,8 @@ import { PrintCrop } from '../print/PrintCrop';
 interface UtilityModalsProps {
   searchOpen: boolean;
   sectionModal: NavSectionModal;
+  prints?: readonly PrintItem[];
+  currencies?: CurrencyRateMap;
   savedPrintIds: number[];
   currency: CurrencyCode;
   onCloseSearch: () => void;
@@ -17,6 +20,8 @@ interface UtilityModalsProps {
 export function UtilityModals({
   searchOpen,
   sectionModal,
+  prints = PRINTS,
+  currencies = CURRENCIES,
   savedPrintIds,
   currency,
   onCloseSearch,
@@ -37,7 +42,7 @@ export function UtilityModals({
 
   if (searchOpen) {
     const normalized = query.trim().toLowerCase();
-    const matches = PRINTS.filter(
+    const matches = prints.filter(
       (p) =>
         !normalized ||
         p.title.toLowerCase().includes(normalized) ||
@@ -104,7 +109,7 @@ export function UtilityModals({
                     </div>
                   </div>
                   <div className="drawer-item-size">
-                    {formatMoney(p.price, currency, false)}
+                    {formatMoney(p.price, currency, false, currencies)}
                   </div>
                 </button>
               ))
@@ -150,7 +155,7 @@ export function UtilityModals({
   };
 
   if (sectionModal === 'saved') {
-    const saved = PRINTS.filter((p) => savedPrintIds.includes(p.id));
+    const saved = prints.filter((p) => savedPrintIds.includes(p.id));
     return (
       <div
         className="modal-scrim"

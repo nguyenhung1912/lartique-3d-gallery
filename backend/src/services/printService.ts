@@ -1,3 +1,4 @@
+import { prisma } from '../config/prisma.js';
 import {
   ARTWORK_SHEET_CONFIG,
   CATALOG_OPTIONS,
@@ -14,8 +15,29 @@ export interface PrintFilterOptions {
 }
 
 export class PrintService {
-  public getAllPrints(filters?: PrintFilterOptions): PrintItem[] {
-    let results = [...PRINTS_DATA];
+  public async getAllPrints(filters?: PrintFilterOptions): Promise<PrintItem[]> {
+    let results: PrintItem[];
+
+    if (prisma) {
+      const dbPrints = await prisma.print.findMany({
+        where: { isActive: true },
+        orderBy: { id: 'asc' },
+      });
+
+      results =
+        dbPrints.length > 0
+          ? dbPrints.map((p) => ({
+              id: p.id,
+              title: p.title,
+              artist: p.artist,
+              year: p.year,
+              price: p.price,
+              description: p.description,
+            }))
+          : [...PRINTS_DATA];
+    } else {
+      results = [...PRINTS_DATA];
+    }
 
     if (!filters) {
       return results;
@@ -27,7 +49,8 @@ export class PrintService {
         (p) =>
           p.title.toLowerCase().includes(q) ||
           p.artist.toLowerCase().includes(q) ||
-          p.description.toLowerCase().includes(q),
+          p.description.toLowerCase().includes(q) ||
+          String(p.year).includes(q),
       );
     }
 
@@ -36,18 +59,34 @@ export class PrintService {
       results = results.filter((p) => p.artist.toLowerCase().includes(artist));
     }
 
-    if (filters.minPrice !== undefined) {
+    if (filters.minPrice !== undefined && !Number.isNaN(filters.minPrice)) {
       results = results.filter((p) => p.price >= filters.minPrice!);
     }
 
-    if (filters.maxPrice !== undefined) {
+    if (filters.maxPrice !== undefined && !Number.isNaN(filters.maxPrice)) {
       results = results.filter((p) => p.price <= filters.maxPrice!);
     }
 
     return results;
   }
 
-  public getPrintById(id: number): PrintItem {
+  public async getPrintById(id: number): Promise<PrintItem> {
+    if (prisma) {
+      const dbPrint = await prisma.print.findUnique({
+        where: { id },
+      });
+      if (dbPrint && dbPrint.isActive) {
+        return {
+          id: dbPrint.id,
+          title: dbPrint.title,
+          artist: dbPrint.artist,
+          year: dbPrint.year,
+          price: dbPrint.price,
+          description: dbPrint.description,
+        };
+      }
+    }
+
     const print = PRINTS_DATA.find((p) => p.id === id);
     if (!print) {
       throw new NotFoundError(`Art print with ID ${id} not found`);

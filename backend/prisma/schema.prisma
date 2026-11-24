@@ -1,0 +1,109 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+model Print {
+  id          Int          @id
+  title       String
+  artist      String
+  year        Int
+  price       Float
+  description String
+  stock       Int          @default(50)
+  imageUrl    String?
+  isActive    Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  orderItems  OrderItem[]
+  savedBy     SavedPrint[]
+}
+
+model Currency {
+  code      String   @id
+  symbol    String
+  rate      Float
+  updatedAt DateTime @updatedAt
+}
+
+model User {
+  id           String       @id @default(cuid())
+  email        String       @unique
+  passwordHash String
+  fullName     String
+  phone        String?
+  address      String?
+  role         String       @default("CUSTOMER")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+
+  orders       Order[]
+  savedPrints  SavedPrint[]
+}
+
+model SavedPrint {
+  id        String   @id @default(cuid())
+  userId    String
+  printId   Int
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  print     Print    @relation(fields: [printId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, printId])
+}
+
+model Order {
+  id              String      @id @default(cuid())
+  orderCode       String      @unique
+  userId          String?
+  customerName    String
+  customerEmail   String
+  customerPhone   String
+  shippingAddress String
+  note            String?
+  currency        String      @default("USD")
+  paymentMethod   String      @default("COD")
+  paymentStatus   String      @default("PENDING")
+  orderStatus     String      @default("PENDING")
+  subtotalUsd     Float
+  shippingUsd     Float
+  taxUsd          Float
+  totalUsd        Float
+  convertedTotal  Float
+  createdAt       DateTime    @default(now())
+  updatedAt       DateTime    @updatedAt
+
+  user            User?       @relation(fields: [userId], references: [id], onDelete: SetNull)
+  items           OrderItem[]
+}
+
+model OrderItem {
+  id           String @id @default(cuid())
+  orderId      String
+  printId      Int
+  title        String
+  artist       String
+  paper        String
+  size         String
+  signature    String
+  frame        String
+  quantity     Int
+  unitPriceUsd Float
+  lineTotalUsd Float
+
+  order        Order  @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  print        Print  @relation(fields: [printId], references: [id])
+}
+
+model Subscriber {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  createdAt DateTime @default(now())
+}

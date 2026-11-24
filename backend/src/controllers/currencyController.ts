@@ -3,27 +3,27 @@ import { currencyService } from '../services/currencyService.js';
 import { sendSuccess } from '../utils/response.js';
 
 export class CurrencyController {
-  public getAllCurrencies = (
+  public getAllCurrencies = async (
     _req: Request,
     res: Response,
     next: NextFunction,
-  ): void => {
+  ): Promise<void> => {
     try {
-      const currencies = currencyService.getAllCurrencies();
+      const currencies = await currencyService.getAllCurrencies();
       sendSuccess(res, currencies);
     } catch (error) {
       next(error);
     }
   };
 
-  public getCurrencyByCode = (
+  public getCurrencyByCode = async (
     req: Request,
     res: Response,
     next: NextFunction,
-  ): void => {
+  ): Promise<void> => {
     try {
       const { code } = req.params;
-      const currency = currencyService.getCurrency(code);
+      const currency = await currencyService.getCurrency(code);
       sendSuccess(res, currency);
     } catch (error) {
       next(error);

@@ -1,5 +1,6 @@
 import { app } from './app.js';
 import { ENV } from './config/env.js';
+import { disconnectDatabase } from './config/prisma.js';
 
 const server = app.listen(ENV.PORT, ENV.HOST, () => {
   console.log(
@@ -9,17 +10,13 @@ const server = app.listen(ENV.PORT, ENV.HOST, () => {
   console.log(`Healthcheck: http://localhost:${ENV.PORT}/api/health`);
 });
 
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('SIGTERM received. Shutting down gracefully...');
-  server.close(() => {
+const shutdown = (signal: string) => {
+  console.log(`${signal} received. Shutting down gracefully...`);
+  server.close(async () => {
+    await disconnectDatabase();
     console.log('Process terminated.');
   });
-});
+};
 
-process.on('SIGINT', () => {
-  console.log('SIGINT received. Shutting down gracefully...');
-  server.close(() => {
-    console.log('Process terminated.');
-  });
-});
+process.on('SIGTERM', () => shutdown('SIGTERM'));
+process.on('SIGINT', () => shutdown('SIGINT'));

@@ -20,4 +20,6 @@ export const ENV = {
   PORT: Number(process.env.PORT) || 5000,
   CORS_ORIGIN: rawCorsOrigin || 'http://localhost:3000,http://127.0.0.1:3000',
   CORS_ORIGINS: parseAllowedOrigins(rawCorsOrigin),
+  DATABASE_URL: process.env.DATABASE_URL || '',
+  DIRECT_URL: process.env.DIRECT_URL || '',
 } as const;

@@ -42,6 +42,8 @@ function GalleryApp() {
   } = useGallery();
 
   const {
+    prints,
+    currencies,
     currency,
     setCurrency,
     cycleCurrency,
@@ -168,6 +170,8 @@ function GalleryApp() {
       <PrintPage
         isOpen={activeView === 'page'}
         printId={activePrintId}
+        prints={prints}
+        currencies={currencies}
         currency={currency}
         isFlying={isFlying}
         detailsShown={detailsShown}
@@ -188,6 +192,8 @@ function GalleryApp() {
 
       <ListView
         isOpen={activeView === 'list'}
+        prints={prints}
+        currencies={currencies}
         currency={currency}
         savedCount={savedPrintIds.length}
         onSelectPrint={(id, rect) => handleOpenPrint(id, rect)}
@@ -200,6 +206,8 @@ function GalleryApp() {
 
       <BagDrawer
         isOpen={bagOpen}
+        prints={prints}
+        currencies={currencies}
         items={bagItems}
         lastAddedKey={lastAddedKey}
         lastAddedNonce={lastAddedNonce}
@@ -214,6 +222,8 @@ function GalleryApp() {
       <UtilityModals
         searchOpen={searchOpen}
         sectionModal={sectionModal}
+        prints={prints}
+        currencies={currencies}
         savedPrintIds={savedPrintIds}
         currency={currency}
         onCloseSearch={closeSearch}

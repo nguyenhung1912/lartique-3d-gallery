@@ -11,10 +11,10 @@ import { currencyService } from './currencyService.js';
 import { printService } from './printService.js';
 
 export class OrderService {
-  public calculateOrder(
+  public async calculateOrder(
     items: CartLineItemRequest[],
     currency: CurrencyCode = 'USD',
-  ): OrderCalculationSummary {
+  ): Promise<OrderCalculationSummary> {
     if (!Array.isArray(items) || items.length === 0) {
       throw new BadRequestError('Order items must be a non-empty array');
     }
@@ -25,7 +25,9 @@ export class OrderService {
 
     for (const item of items) {
       if (!item.quantity || item.quantity <= 0) {
-        throw new BadRequestError(`Invalid quantity for print ID ${item.printId}`);
+        throw new BadRequestError(
+          `Invalid quantity for print ID ${item.printId}`,
+        );
       }
 
       if (item.quantity > BUSINESS_CONFIG.MAX_ITEM_QUANTITY) {
@@ -34,7 +36,7 @@ export class OrderService {
         );
       }
 
-      const print = printService.getPrintById(item.printId);
+      const print = await printService.getPrintById(item.printId);
 
       const frameOption = FRAME_OPTIONS.find((f) => f.id === item.frame);
       const frameExtraPrice = frameOption ? frameOption.extraPrice : 0;
@@ -66,7 +68,7 @@ export class OrderService {
     const taxUsd = Math.round(subtotalUsd * BUSINESS_CONFIG.TAX_RATE * 100) / 100;
     const totalUsd = Math.round((subtotalUsd + taxUsd + shippingUsd) * 100) / 100;
 
-    const rate = currencyService.getCurrency(currency).rate;
+    const rate = (await currencyService.getCurrency(currency)).rate;
 
     return {
       items: calculatedItems,

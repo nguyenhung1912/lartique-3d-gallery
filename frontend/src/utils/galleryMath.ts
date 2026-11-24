@@ -321,10 +321,14 @@ export function formatMoney(
   usdAmount: number,
   currency: CurrencyCode,
   spacedSymbol = true,
+  currencyMap: Record<CurrencyCode, { symbol: string; rate: number }> = CURRENCIES,
 ): string {
-  const cfg = CURRENCIES[currency];
-  const converted = Math.round(usdAmount * cfg.rate);
-  return spacedSymbol
-    ? `${cfg.symbol} ${converted.toFixed(2)}`
-    : `${cfg.symbol}${converted}`;
+  const cfg = currencyMap[currency] ?? CURRENCIES[currency];
+  const converted = Math.round(usdAmount * cfg.rate * 100) / 100;
+  if (spacedSymbol) {
+    return `${cfg.symbol} ${converted.toFixed(2)}`;
+  }
+  return Number.isInteger(converted)
+    ? `${cfg.symbol}${converted}`
+    : `${cfg.symbol}${converted.toFixed(2)}`;
 }

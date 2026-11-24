@@ -1,5 +1,6 @@
 import React, { useRef } from 'react';
-import { CurrencyCode, PRINTS } from '../../data/prints';
+import { CurrencyRateMap } from '../../context/ShopContext';
+import { CURRENCIES, CurrencyCode, PRINTS, PrintItem } from '../../data/prints';
 import { ProjectedRect } from '../../scene/GalleryScene';
 import { formatMoney } from '../../utils/galleryMath';
 import { NavSectionModal } from '../layout/NavBar';
@@ -8,6 +9,8 @@ import { SiteFooter } from '../layout/SiteFooter';
 
 interface ListViewProps {
   isOpen: boolean;
+  prints?: readonly PrintItem[];
+  currencies?: CurrencyRateMap;
   currency: CurrencyCode;
   savedCount: number;
   onSelectPrint: (printId: number, startRect: ProjectedRect) => void;
@@ -20,6 +23,8 @@ interface ListViewProps {
 
 export function ListView({
   isOpen,
+  prints = PRINTS,
+  currencies = CURRENCIES,
   currency,
   savedCount,
   onSelectPrint,
@@ -43,13 +48,13 @@ export function ListView({
       <div className="list-inner">
         <h2 className="list-heading">CITRUS SEASON — TẤT CẢ TÁC PHẨM</h2>
         <div className="list-grid">
-          {PRINTS.map((print) => (
+          {prints.map((print) => (
             <ListCard
               key={print.id}
               printId={print.id}
               title={print.title}
               artist={print.artist}
-              priceText={formatMoney(print.price, currency, false)}
+              priceText={formatMoney(print.price, currency, false, currencies)}
               tabIndex={isOpen ? 0 : -1}
               onSelect={onSelectPrint}
             />
@@ -59,6 +64,7 @@ export function ListView({
 
       <SiteFooter
         currency={currency}
+        printsCount={prints.length}
         savedCount={savedCount}
         isVisible={isOpen}
         onGoGallery={onGoGallery}

@@ -1,17 +1,20 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ACCORDIONS,
+  CURRENCIES,
   CurrencyCode,
   FRAME_OPTIONS,
   FrameOptionId,
   PAPER_OPTIONS,
   PaperOption,
   PRINTS,
+  PrintItem,
   SIGNATURE_OPTIONS,
   SignatureOption,
   SIZE_OPTIONS,
   SizeOption,
 } from '../../data/prints';
+import { CurrencyRateMap } from '../../context/ShopContext';
 import { formatMoney, getCollectionPrintIds } from '../../utils/galleryMath';
 import { ProjectedRect } from '../../scene/GalleryScene';
 import { BookmarkIcon, CubeIcon } from '../common/Icons';
@@ -22,6 +25,8 @@ import { SiteFooter } from '../layout/SiteFooter';
 interface PrintPageProps {
   isOpen: boolean;
   printId: number;
+  prints?: readonly PrintItem[];
+  currencies?: CurrencyRateMap;
   currency: CurrencyCode;
   isFlying: boolean;
   detailsShown: boolean;
@@ -51,6 +56,8 @@ interface PrintPageProps {
 export function PrintPage({
   isOpen,
   printId,
+  prints = PRINTS,
+  currencies = CURRENCIES,
   currency,
   isFlying,
   detailsShown,
@@ -68,7 +75,7 @@ export function PrintPage({
   onSelectCurrency,
   onOpenSection,
 }: PrintPageProps) {
-  const print = PRINTS[printId] ?? PRINTS[0];
+  const print = prints.find((p) => p.id === printId) ?? prints[0] ?? PRINTS[0];
 
   const [paper, setPaper] = useState<PaperOption>(PAPER_OPTIONS[0]);
   const [size, setSize] = useState<SizeOption>(SIZE_OPTIONS[0]);
@@ -77,6 +84,10 @@ export function PrintPage({
   const [quantity, setQuantity] = useState<number>(1);
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const bodyRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const selectedFrameOption =
+    FRAME_OPTIONS.find((f) => f.id === frame) ?? FRAME_OPTIONS[0];
+  const unitPrice = print.price + selectedFrameOption.extraPrice;
 
   // Reset quantity to 1 when switching prints
   useEffect(() => {
@@ -138,7 +149,9 @@ export function PrintPage({
           <h2 className="page-title">{print.title}</h2>
           <p className="page-artist">{print.artist}</p>
           <p className="page-desc">{print.description}</p>
-          <p className="page-price">{formatMoney(print.price, currency, true)}</p>
+          <p className="page-price">
+            {formatMoney(unitPrice, currency, true, currencies)}
+          </p>
           <p className="page-tax">
             Giá đã bao gồm VAT. Phí vận chuyển được tính khi thanh toán.
           </p>
@@ -214,7 +227,10 @@ export function PrintPage({
               <div className="option-label">
                 <span>Khung tranh</span>
                 <span className="option-label-val">
-                  {FRAME_OPTIONS.find((f) => f.id === frame)?.label ?? frame}
+                  {selectedFrameOption.label}
+                  {selectedFrameOption.extraPrice > 0
+                    ? ` (+${formatMoney(selectedFrameOption.extraPrice, currency, false, currencies)})`
+                    : ''}
                 </span>
               </div>
               <div className="frame-chip-row" role="radiogroup" aria-label="Khung tranh">
@@ -238,7 +254,12 @@ export function PrintPage({
                       <span className="frame-thumb-wrap">
                         <PrintCrop printId={print.id} className={thumbClass} />
                       </span>
-                      <span className="frame-chip-label">{opt.label}</span>
+                      <span className="frame-chip-label">
+                        {opt.label}
+                        {opt.extraPrice > 0
+                          ? ` (+${formatMoney(opt.extraPrice, currency, false, currencies)})`
+                          : ''}
+                      </span>
                     </button>
                   );
                 })}
@@ -282,7 +303,7 @@ export function PrintPage({
                   signature,
                   frame,
                   quantity,
-                  unitPrice: print.price,
+                  unitPrice,
                 })
               }
               tabIndex={isOpen ? 0 : -1}
@@ -341,14 +362,15 @@ export function PrintPage({
         <h3 className="collection-heading">KHÁM PHÁ TRỌN BỘ SƯU TẬP</h3>
         <div className="collection-row">
           {collectionIds.map((cid) => {
-            const cardPrint = PRINTS[cid];
+            const cardPrint = prints.find((p) => p.id === cid) ?? PRINTS[cid];
+            if (!cardPrint) return null;
             return (
               <CollectionCard
                 key={cid}
                 printId={cid}
                 title={cardPrint.title}
                 artist={cardPrint.artist}
-                priceText={formatMoney(cardPrint.price, currency, false)}
+                priceText={formatMoney(cardPrint.price, currency, false, currencies)}
                 tabIndex={isOpen ? 0 : -1}
                 onSelect={onSelectCollectionPrint}
               />
@@ -359,6 +381,7 @@ export function PrintPage({
 
       <SiteFooter
         currency={currency}
+        printsCount={prints.length}
         savedCount={savedCount}
         isVisible={isOpen}
         extraClassName={`page-details-fade ${detailsShown ? 'is-shown' : ''}`}

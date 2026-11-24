@@ -1,4 +1,5 @@
 import React, { useId, useState } from 'react';
+import { subscriberApi } from '../../api/subscriberApi';
 import { CurrencyCode, PRINTS } from '../../data/prints';
 import { NavSectionModal } from './NavBar';
 
@@ -19,6 +20,7 @@ const TEAM_MEMBERS: readonly string[] = [
 
 export interface SiteFooterProps {
   currency: CurrencyCode;
+  printsCount?: number;
   savedCount: number;
   isVisible: boolean;
   extraClassName?: string;
@@ -32,6 +34,7 @@ export interface SiteFooterProps {
 
 export function SiteFooter({
   currency,
+  printsCount = PRINTS.length,
   savedCount,
   isVisible,
   extraClassName = '',
@@ -45,20 +48,38 @@ export function SiteFooter({
   const emailInputId = useId();
   const [email, setEmail] = useState('');
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
-  const [subscribedEmail, setSubscribedEmail] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [subscribedMessage, setSubscribedMessage] = useState<string | null>(null);
 
   const tabIndex = isVisible ? 0 : -1;
 
-  const handleSubscribe = (e: React.FormEvent<HTMLFormElement>) => {
+  const handleSubscribe = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const trimmed = email.trim();
     if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
       setErrorMsg('Vui lòng nhập địa chỉ email hợp lệ.');
       return;
     }
+
     setErrorMsg(null);
-    setSubscribedEmail(trimmed);
-    setEmail('');
+    setSubmitting(true);
+    try {
+      const result = await subscriberApi.subscribe(trimmed);
+      setSubscribedMessage(
+        result.alreadySubscribed
+          ? `Email ${result.email} đã có trong danh sách nhận bản tin.`
+          : `Đã đăng ký (${result.email}) — chúng tôi sẽ gửi tin khi ra mắt ấn bản mới.`,
+      );
+      setEmail('');
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Không thể kết nối máy chủ, vui lòng thử lại sau.',
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -84,9 +105,9 @@ export function SiteFooter({
                 Bản tin sưu tầm
               </label>
 
-              {subscribedEmail ? (
+              {subscribedMessage ? (
                 <div className="footer-subscribed" role="status" data-testid="footer-subscribed">
-                  Đã đăng ký ({subscribedEmail}) — chúng tôi sẽ gửi tin khi ra mắt ấn bản mới.
+                  {subscribedMessage}
                 </div>
               ) : (
                 <form className="footer-form" onSubmit={handleSubscribe} noValidate>
@@ -96,6 +117,7 @@ export function SiteFooter({
                     className="footer-input"
                     placeholder="email@studio.com"
                     value={email}
+                    disabled={submitting}
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (errorMsg) setErrorMsg(null);
@@ -106,9 +128,10 @@ export function SiteFooter({
                   <button
                     type="submit"
                     className="footer-submit-btn"
+                    disabled={submitting}
                     tabIndex={tabIndex}
                   >
-                    ĐĂNG KÝ →
+                    {submitting ? 'ĐANG GỬI…' : 'ĐĂNG KÝ →'}
                   </button>
                 </form>
               )}
@@ -141,7 +164,7 @@ export function SiteFooter({
                   onClick={onGoList}
                   tabIndex={tabIndex}
                 >
-                  Tất cả tác phẩm ({String(PRINTS.length).padStart(2, '0')})
+                  Tất cả tác phẩm ({String(printsCount).padStart(2, '0')})
                 </button>
               </li>
               <li>

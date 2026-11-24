@@ -142,18 +142,20 @@ export const SIZE_OPTIONS = [
 export const SIGNATURE_OPTIONS = ['Không chữ ký', 'Có chữ ký & đánh số'] as const;
 
 export const FRAME_OPTIONS = [
-  { id: 'Unframed', label: 'Không khung', borderColor: null, borderWidthW: 0 },
+  { id: 'Unframed', label: 'Không khung', borderColor: null, borderWidthW: 0, extraPrice: 0 },
   {
     id: 'Classic Frame',
     label: 'Khung cổ điển',
     borderColor: '#C99A63',
     borderWidthW: 4,
+    extraPrice: 30,
   },
   {
     id: 'Framed Canvas',
     label: 'Canvas có khung',
     borderColor: '#1d1b24',
     borderWidthW: 5,
+    extraPrice: 45,
   },
 ] as const;
 

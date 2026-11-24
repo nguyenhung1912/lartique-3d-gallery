@@ -1,12 +1,21 @@
 import React, { useState } from 'react';
 import { OrderCalculationResult } from '../../api/orderApi';
-import { CurrencyCode, PRINTS } from '../../data/prints';
+import { CurrencyRateMap } from '../../context/ShopContext';
+import {
+  CURRENCIES,
+  CurrencyCode,
+  FRAME_OPTIONS,
+  PRINTS,
+  PrintItem,
+} from '../../data/prints';
 import { BagLineItem, formatMoney, getBagSummary } from '../../utils/galleryMath';
 import { TrashIcon } from '../common/Icons';
 import { PrintCrop } from '../print/PrintCrop';
 
 interface BagDrawerProps {
   isOpen: boolean;
+  prints?: readonly PrintItem[];
+  currencies?: CurrencyRateMap;
   items: BagLineItem[];
   lastAddedKey: string | null;
   lastAddedNonce: number;
@@ -20,6 +29,8 @@ interface BagDrawerProps {
 
 export function BagDrawer({
   isOpen,
+  prints = PRINTS,
+  currencies = CURRENCIES,
   items,
   lastAddedKey,
   lastAddedNonce,
@@ -89,7 +100,13 @@ export function BagDrawer({
             </div>
           ) : (
             items.map((item) => {
-              const print = PRINTS[item.printId];
+              const print =
+                prints.find((p) => p.id === item.printId) ??
+                PRINTS[item.printId] ??
+                PRINTS[0];
+              const frameLabel =
+                FRAME_OPTIONS.find((f) => f.id === item.frame)?.label ??
+                item.frame;
               const isEntering = item.key === lastAddedKey && lastAddedNonce > 0;
               return (
                 <div
@@ -101,7 +118,9 @@ export function BagDrawer({
                   <div className="drawer-item-info">
                     <div className="drawer-item-title">{print.title}</div>
                     <div className="drawer-item-artist">{print.artist}</div>
-                    <div className="drawer-item-size">{item.size}</div>
+                    <div className="drawer-item-size">
+                      {item.size} · {frameLabel}
+                    </div>
                     <div className="drawer-item-controls">
                       <div className="drawer-stepper">
                         <button
@@ -146,22 +165,31 @@ export function BagDrawer({
           <div className="drawer-subtotal-row">
             <span>Tạm tính</span>
             <span className="drawer-subtotal-val" data-testid="bag-subtotal">
-              {formatMoney(orderSummary ? orderSummary.subtotal : subtotal, currency, true)}
+              {formatMoney(
+                orderSummary ? orderSummary.subtotal : subtotal,
+                currency,
+                true,
+                currencies,
+              )}
             </span>
           </div>
           {orderSummary && (
             <>
               <div className="drawer-subtotal-row" style={{ fontSize: '0.82rem', color: '#666', marginTop: '2px' }}>
                 <span>Vận chuyển</span>
-                <span>{orderSummary.freeShippingApplied ? 'Miễn phí' : formatMoney(orderSummary.shipping, currency, true)}</span>
+                <span>
+                  {orderSummary.freeShippingApplied
+                    ? 'Miễn phí'
+                    : formatMoney(orderSummary.shipping, currency, true, currencies)}
+                </span>
               </div>
               <div className="drawer-subtotal-row" style={{ fontSize: '0.82rem', color: '#666', marginTop: '2px' }}>
                 <span>Thuế (8%)</span>
-                <span>{formatMoney(orderSummary.tax, currency, true)}</span>
+                <span>{formatMoney(orderSummary.tax, currency, true, currencies)}</span>
               </div>
               <div className="drawer-subtotal-row" style={{ fontWeight: 600, borderTop: '1px solid #e5e5e5', paddingTop: '6px', marginTop: '6px' }}>
                 <span>Tổng cộng</span>
-                <span>{formatMoney(orderSummary.total, currency, true)}</span>
+                <span>{formatMoney(orderSummary.total, currency, true, currencies)}</span>
               </div>
             </>
           )}

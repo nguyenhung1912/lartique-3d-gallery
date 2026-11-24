@@ -3,11 +3,11 @@ import { printService } from '../services/printService.js';
 import { sendSuccess } from '../utils/response.js';
 
 export class PrintController {
-  public getAllPrints = (
+  public getAllPrints = async (
     req: Request,
     res: Response,
     next: NextFunction,
-  ): void => {
+  ): Promise<void> => {
     try {
       const { search, artist, minPrice, maxPrice } = req.query;
 
@@ -18,21 +18,21 @@ export class PrintController {
         maxPrice: maxPrice ? Number(maxPrice) : undefined,
       };
 
-      const prints = printService.getAllPrints(filters);
+      const prints = await printService.getAllPrints(filters);
       sendSuccess(res, prints);
     } catch (error) {
       next(error);
     }
   };
 
-  public getPrintById = (
+  public getPrintById = async (
     req: Request,
     res: Response,
     next: NextFunction,
-  ): void => {
+  ): Promise<void> => {
     try {
       const id = Number(req.params.id);
-      const print = printService.getPrintById(id);
+      const print = await printService.getPrintById(id);
       sendSuccess(res, print);
     } catch (error) {
       next(error);

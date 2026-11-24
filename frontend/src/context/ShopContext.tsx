@@ -7,8 +7,15 @@ import React, {
   useRef,
   useState,
 } from 'react';
+import { currencyApi } from '../api/currencyApi.js';
 import { orderApi, OrderCalculationResult } from '../api/orderApi.js';
-import { CurrencyCode } from '../data/prints.js';
+import { printApi } from '../api/printApi.js';
+import {
+  CURRENCIES,
+  CurrencyCode,
+  PRINTS,
+  PrintItem,
+} from '../data/prints.js';
 import {
   addOrMergeBagItem,
   BagLineItem,
@@ -18,6 +25,16 @@ import {
 } from '../utils/galleryMath.js';
 
 const CURRENCY_ORDER: CurrencyCode[] = ['USD', 'EUR', 'GBP'];
+const STORAGE_KEYS = {
+  bag: 'zestwell:bag:v1',
+  saved: 'zestwell:saved:v1',
+  currency: 'zestwell:currency:v1',
+} as const;
+
+export type CurrencyRateMap = Record<
+  CurrencyCode,
+  { symbol: string; rate: number }
+>;
 
 export interface AddToBagPayload {
   printId: number;
@@ -30,6 +47,9 @@ export interface AddToBagPayload {
 }
 
 interface ShopContextType {
+  prints: readonly PrintItem[];
+  currencies: CurrencyRateMap;
+  isCatalogSynced: boolean;
   bagItems: BagLineItem[];
   bagOpen: boolean;
   lastAddedKey: string | null;
@@ -53,20 +73,132 @@ interface ShopContextType {
   isPrintSaved: (printId: number) => boolean;
 }
 
+function loadFromStorage<T>(key: string, fallback: T): T {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return fallback;
+    return JSON.parse(raw) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+function saveToStorage(key: string, value: unknown): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(key, JSON.stringify(value));
+  } catch {
+    // Ignore storage quota / private mode errors
+  }
+}
+
+function loadInitialBag(): BagLineItem[] {
+  const parsed = loadFromStorage<unknown>(STORAGE_KEYS.bag, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter(
+    (item): item is BagLineItem =>
+      Boolean(item) &&
+      typeof item === 'object' &&
+      typeof (item as BagLineItem).key === 'string' &&
+      typeof (item as BagLineItem).printId === 'number' &&
+      typeof (item as BagLineItem).quantity === 'number' &&
+      (item as BagLineItem).quantity > 0,
+  );
+}
+
+function loadInitialSaved(): number[] {
+  const parsed = loadFromStorage<unknown>(STORAGE_KEYS.saved, []);
+  if (!Array.isArray(parsed)) return [];
+  return parsed.filter((id): id is number => typeof id === 'number');
+}
+
+function loadInitialCurrency(): CurrencyCode {
+  const parsed = loadFromStorage<unknown>(STORAGE_KEYS.currency, 'USD');
+  return typeof parsed === 'string' &&
+    CURRENCY_ORDER.includes(parsed as CurrencyCode)
+    ? (parsed as CurrencyCode)
+    : 'USD';
+}
+
 const ShopContext = createContext<ShopContextType | null>(null);
 
 export function ShopProvider({ children }: { children: React.ReactNode }) {
+  const [prints, setPrints] = useState<readonly PrintItem[]>(PRINTS);
+  const [currencies, setCurrencies] = useState<CurrencyRateMap>(CURRENCIES);
+  const [isCatalogSynced, setIsCatalogSynced] = useState(false);
+
   const [bagOpen, setBagOpen] = useState(false);
-  const [bagItems, setBagItems] = useState<BagLineItem[]>([]);
+  const [bagItems, setBagItems] = useState<BagLineItem[]>(loadInitialBag);
   const [lastAddedKey, setLastAddedKey] = useState<string | null>(null);
   const [lastAddedNonce, setLastAddedNonce] = useState(0);
-  const [currency, setCurrency] = useState<CurrencyCode>('USD');
-  const [savedPrintIds, setSavedPrintIds] = useState<number[]>([]);
+  const [currency, setCurrency] = useState<CurrencyCode>(loadInitialCurrency);
+  const [savedPrintIds, setSavedPrintIds] = useState<number[]>(loadInitialSaved);
   const [orderSummary, setOrderSummary] =
     useState<OrderCalculationResult | null>(null);
   const [isCalculating, setIsCalculating] = useState(false);
 
   const debounceTimerRef = useRef<number | null>(null);
+
+  // Sync live catalog & exchange rates from Backend (Neon PostgreSQL)
+  useEffect(() => {
+    let active = true;
+
+    async function syncCatalog() {
+      const [printsResult, currenciesResult] = await Promise.allSettled([
+        printApi.getAll(),
+        currencyApi.getAll(),
+      ]);
+
+      if (!active) return;
+
+      let syncedAny = false;
+
+      if (
+        printsResult.status === 'fulfilled' &&
+        Array.isArray(printsResult.value) &&
+        printsResult.value.length > 0
+      ) {
+        setPrints(printsResult.value);
+        syncedAny = true;
+      }
+
+      if (
+        currenciesResult.status === 'fulfilled' &&
+        Array.isArray(currenciesResult.value) &&
+        currenciesResult.value.length > 0
+      ) {
+        const nextMap: CurrencyRateMap = { ...CURRENCIES };
+        for (const c of currenciesResult.value) {
+          if (CURRENCY_ORDER.includes(c.code)) {
+            nextMap[c.code] = { symbol: c.symbol, rate: c.rate };
+          }
+        }
+        setCurrencies(nextMap);
+        syncedAny = true;
+      }
+
+      setIsCatalogSynced(syncedAny);
+    }
+
+    syncCatalog();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  // Persist bag, saved prints, and currency to localStorage
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.bag, bagItems);
+  }, [bagItems]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.saved, savedPrintIds);
+  }, [savedPrintIds]);
+
+  useEffect(() => {
+    saveToStorage(STORAGE_KEYS.currency, currency);
+  }, [currency]);
 
   // Sync with Backend Order Calculation
   useEffect(() => {
@@ -93,7 +225,10 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         const summary = await orderApi.calculate(payload, currency);
         setOrderSummary(summary);
       } catch (err) {
-        console.warn('Backend order calculation error, using client fallback:', err);
+        console.warn(
+          'Backend order calculation error, using client fallback:',
+          err,
+        );
         setOrderSummary(null);
       } finally {
         setIsCalculating(false);
@@ -172,6 +307,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
 
   const value = useMemo<ShopContextType>(
     () => ({
+      prints,
+      currencies,
+      isCatalogSynced,
       bagItems,
       bagOpen,
       lastAddedKey,
@@ -194,6 +332,9 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       isPrintSaved,
     }),
     [
+      prints,
+      currencies,
+      isCatalogSynced,
       bagItems,
       bagOpen,
       lastAddedKey,

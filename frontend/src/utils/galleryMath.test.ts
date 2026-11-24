@@ -145,4 +145,6 @@ test('bag helpers add, merge identical variants, update quantities, remove, and 
   assert.equal(cleared.length, 0);
   assert.equal(formatMoney(60, 'USD'), '$ 60.00');
   assert.equal(formatMoney(60, 'USD', false), '$60');
+  assert.equal(formatMoney(4.8, 'USD'), '$ 4.80');
+  assert.equal(formatMoney(79.8, 'USD'), '$ 79.80');
 });

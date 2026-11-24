@@ -18,7 +18,28 @@ export class ApiError extends Error {
   }
 }
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || '/api';
+export function resolveApiBaseUrl(rawUrl?: string): string {
+  const trimmed = rawUrl?.trim();
+  if (!trimmed) {
+    return '/api';
+  }
+
+  const withoutTrailingSlash = trimmed.replace(/\/+$/, '');
+  if (/^https?:\/\//i.test(withoutTrailingSlash)) {
+    try {
+      const parsed = new URL(withoutTrailingSlash);
+      if (parsed.pathname === '' || parsed.pathname === '/') {
+        return `${withoutTrailingSlash}/api`;
+      }
+    } catch {
+      // Fall through to cleaned string if URL parsing fails
+    }
+  }
+
+  return withoutTrailingSlash;
+}
+
+const API_BASE_URL = resolveApiBaseUrl(import.meta.env?.VITE_API_URL);
 
 export async function apiClient<T>(
   endpoint: string,
@@ -27,6 +48,7 @@ export async function apiClient<T>(
   const url = `${API_BASE_URL}${endpoint.startsWith('/') ? endpoint : `/${endpoint}`}`;
 
   const config: RequestInit = {
+    credentials: 'include',
     ...options,
     headers: {
       'Content-Type': 'application/json',
@@ -37,6 +59,19 @@ export async function apiClient<T>(
 
   try {
     const res = await fetch(url, config);
+    const contentType = res.headers.get('content-type') || '';
+
+    if (!contentType.includes('application/json')) {
+      const fallbackText = await res.text().catch(() => '');
+      throw new ApiError(
+        res.ok
+          ? 'Unexpected non-JSON response from API server'
+          : `Request failed with status ${res.status}`,
+        res.status,
+        fallbackText.slice(0, 200),
+      );
+    }
+
     const json: ApiEnvelope<T> = await res.json();
 
     if (!res.ok || json.success === false) {

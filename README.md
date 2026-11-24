@@ -95,3 +95,27 @@ Hoặc chạy riêng lẻ từng phần:
 | `GET` | `/api/prints/options` | Lấy danh sách tùy chọn khung, giấy, kích thước, chính sách |
 | `GET` | `/api/currencies` | Lấy danh sách tiền tệ và tỷ giá hối đoái |
 | `POST` | `/api/orders/calculate` | Gửi danh sách giỏ hàng để server tính toán chính xác tổng tiền, phí ship, thuế |
+
+---
+
+## ☁️ Hướng dẫn Deploy (Render + Vercel)
+
+### 1. Deploy Backend lên Render
+Dự án đã có sẵn file [render.yaml](./render.yaml) (Blueprint). Bạn có thể chọn **New → Blueprint** trên Render hoặc tạo thủ công **Web Service** với cấu hình:
+- **Root Directory:** `backend`
+- **Build Command:** `npm install && npm run build`
+- **Start Command:** `npm run start`
+- **Health Check Path:** `/api/health`
+- **Environment Variables:**
+  - `NODE_ENV` = `production`
+  - `CORS_ORIGIN` = `https://<ten-project>.vercel.app,https://*.vercel.app` *(không cần dấu `/` ở cuối)*
+
+### 2. Deploy Frontend lên Vercel
+Tạo project mới từ repo trên Vercel với cấu hình:
+- **Root Directory:** `frontend`
+- **Framework Preset:** `Vite` (đã cấu hình sẵn trong [frontend/vercel.json](./frontend/vercel.json))
+- **Environment Variables:**
+  - `VITE_API_URL` = `https://<ten-backend>.onrender.com/api`
+
+### 3. Giữ Backend Render Free luôn thức khi demo
+Render gói Free sẽ tự tạm ngủ sau 15 phút không có request. Bạn có thể tạo lịch ping miễn phí trên **UptimeRobot** hoặc **cron-job.org** gọi `GET https://<ten-backend>.onrender.com/api/health` mỗi **10–14 phút**.

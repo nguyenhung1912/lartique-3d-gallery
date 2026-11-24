@@ -103,7 +103,7 @@ Hoặc chạy riêng lẻ từng phần:
 ### 1. Deploy Backend lên Render
 Dự án đã có sẵn file [render.yaml](./render.yaml) (Blueprint). Bạn có thể chọn **New → Blueprint** trên Render hoặc tạo thủ công **Web Service** với cấu hình:
 - **Root Directory:** `backend`
-- **Build Command:** `npm install && npm run build`
+- **Build Command:** `npm install --include=dev && npm run build`
 - **Start Command:** `npm run start`
 - **Health Check Path:** `/api/health`
 - **Environment Variables:**

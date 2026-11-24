@@ -34,7 +34,7 @@ function generateOrderCode(): string {
 export class OrderService {
   public async calculateOrder(
     items: CartLineItemRequest[],
-    currency: CurrencyCode = 'USD',
+    currency: CurrencyCode = 'VND',
   ): Promise<OrderCalculationSummary> {
     if (!Array.isArray(items) || items.length === 0) {
       throw new BadRequestError('Order items must be a non-empty array');
@@ -116,7 +116,7 @@ export class OrderService {
     const customerPhone = (payload.customerPhone || '').trim();
     const shippingAddress = (payload.shippingAddress || '').trim();
     const note = payload.note?.trim() || null;
-    const currency: CurrencyCode = payload.currency || 'USD';
+    const currency: CurrencyCode = payload.currency || 'VND';
     const paymentMethod: PaymentMethod = payload.paymentMethod || 'COD';
 
     if (customerName.length < 2) {

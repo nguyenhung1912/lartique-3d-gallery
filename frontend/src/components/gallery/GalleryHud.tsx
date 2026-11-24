@@ -104,8 +104,8 @@ export function GalleryHud({
             <span className="mask-line">
               <span className="reveal-inner" style={delayFor(3)}>
                 <h1 className="gui-headline">
-                  <span className="gui-headline-word">CITRUS</span>{' '}
-                  <span className="gui-headline-word">SEASON</span>
+                  <span className="gui-headline-word">MÙA</span>{' '}
+                  <span className="gui-headline-word">NẮNG HẠ</span>
                 </h1>
               </span>
             </span>

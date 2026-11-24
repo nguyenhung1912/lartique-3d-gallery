@@ -94,7 +94,7 @@ export interface OrderRecord {
 export const orderApi = {
   async calculate(
     items: OrderCalculationItem[],
-    currency: CurrencyCode = 'USD',
+    currency: CurrencyCode = 'VND',
   ): Promise<OrderCalculationResult> {
     return apiClient<OrderCalculationResult>('/orders/calculate', {
       method: 'POST',

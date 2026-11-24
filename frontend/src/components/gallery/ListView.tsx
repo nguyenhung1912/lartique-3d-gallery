@@ -43,10 +43,10 @@ export function ListView({
       className={isOpen ? 'is-open' : ''}
       aria-hidden={!isOpen}
       inert={!isOpen}
-      aria-label="Citrus Season — Tất cả tác phẩm"
+      aria-label="Mùa Nắng Hạ — Tất cả tác phẩm"
     >
       <div className="list-inner">
-        <h2 className="list-heading">CITRUS SEASON — TẤT CẢ TÁC PHẨM</h2>
+        <h2 className="list-heading">MÙA NẮNG HẠ — TẤT CẢ TÁC PHẨM</h2>
         <div className="list-grid">
           {prints.map((print) => (
             <ListCard

@@ -7,6 +7,17 @@ interface SendEmailInput {
   html: string;
 }
 
+function formatOrderAmount(usdAmount: number, currency: string): string {
+  if (currency === 'VND') {
+    const vnd = Math.round(usdAmount * 25000);
+    return `${vnd.toLocaleString('vi-VN')} ₫`;
+  }
+  if (currency === 'EUR') {
+    return `€${(Math.round(usdAmount * 0.92 * 100) / 100).toFixed(2)}`;
+  }
+  return `$${usdAmount.toFixed(2)}`;
+}
+
 async function sendEmail({ to, subject, html }: SendEmailInput): Promise<boolean> {
   if (!ENV.RESEND_API_KEY) {
     if (ENV.NODE_ENV !== 'test') {
@@ -52,7 +63,7 @@ export const emailService = {
     const itemsHtml = order.items
       .map(
         (item) =>
-          `<li style="margin-bottom:6px;"><strong>${item.title}</strong> (${item.size}, ${item.frame}) × ${item.quantity} — $${item.lineTotalUsd.toFixed(2)}</li>`,
+          `<li style="margin-bottom:6px;"><strong>${item.title}</strong> (${item.size}, ${item.frame}) × ${item.quantity} — ${formatOrderAmount(item.lineTotalUsd, order.currency)}</li>`,
       )
       .join('');
 
@@ -63,8 +74,8 @@ export const emailService = {
 
     const html = `
       <div style="font-family:Georgia,serif;color:#1D1B24;max-width:560px;margin:0 auto;padding:24px;background:#FAF4E8;border:1px solid #D9CEBE;">
-        <h2 style="margin:0 0 8px;letter-spacing:0.06em;">ZESTWELL — CITRUS SEASON</h2>
-        <p style="margin:0 0 16px;color:#5A5568;">Cảm ơn ${order.customerName} đã đặt tranh tại Zestwell Studio.</p>
+        <h2 style="margin:0 0 8px;letter-spacing:0.06em;">ZESTWELL — MÙA NẮNG HẠ</h2>
+        <p style="margin:0 0 16px;color:#5A5568;">Cảm ơn ${order.customerName} đã đặt tranh tại Zestwell Studio Việt Nam.</p>
         <div style="padding:12px 16px;background:#FFFDF7;border:1px solid #D9CEBE;margin-bottom:16px;">
           <div style="font-size:12px;color:#5A5568;text-transform:uppercase;">Mã đơn hàng</div>
           <div style="font-size:20px;font-weight:bold;letter-spacing:0.05em;">${order.orderCode}</div>
@@ -73,8 +84,9 @@ export const emailService = {
         <p><strong>Địa chỉ giao hàng:</strong> ${order.shippingAddress}</p>
         <ul style="padding-left:18px;">${itemsHtml}</ul>
         <p style="border-top:1px solid #D9CEBE;padding-top:12px;">
-          <strong>Tổng cộng:</strong> $${order.totalUsd.toFixed(2)} (${order.currency})
+          <strong>Tổng cộng:</strong> ${formatOrderAmount(order.totalUsd, order.currency)}
         </p>
+        <p style="font-size:12px;color:#5A5568;margin-top:16px;">Zestwell Studio · 45 Đồng Khởi, Quận 1, TP. Hồ Chí Minh</p>
       </div>
     `;
 
@@ -89,8 +101,8 @@ export const emailService = {
     const html = `
       <div style="font-family:Georgia,serif;color:#1D1B24;max-width:560px;margin:0 auto;padding:24px;background:#FAF4E8;border:1px solid #D9CEBE;">
         <h2 style="margin:0 0 8px;letter-spacing:0.06em;">ZESTWELL — THANH TOÁN THÀNH CÔNG</h2>
-        <p>Xin chào ${order.customerName}, đơn hàng <strong>${order.orderCode}</strong> của bạn đã được xác nhận thanh toán thành công.</p>
-        <p>Studio đang tiến hành in giclée trên giấy lưu trữ và sẽ gửi thông tin vận chuyển sớm nhất.</p>
+        <p>Xin chào ${order.customerName}, đơn hàng <strong>${order.orderCode}</strong> (${formatOrderAmount(order.totalUsd, order.currency)}) của bạn đã được xác nhận thanh toán thành công.</p>
+        <p>Xưởng in Zestwell tại TP. Hồ Chí Minh đang chuẩn bị bản in giclée và sẽ gửi thông tin giao hàng đến bạn sớm nhất.</p>
       </div>
     `;
 
@@ -105,7 +117,7 @@ export const emailService = {
     const html = `
       <div style="font-family:Georgia,serif;color:#1D1B24;max-width:560px;margin:0 auto;padding:24px;background:#FAF4E8;border:1px solid #D9CEBE;">
         <h2 style="margin:0 0 8px;letter-spacing:0.06em;">ZESTWELL — BẢN TIN SƯU TẦM</h2>
-        <p>Chào mừng bạn đến với danh sách nhà sưu tầm của Zestwell Studio. Chúng tôi sẽ gửi thông báo sớm nhất mỗi khi ra mắt ấn bản giới hạn mới.</p>
+        <p>Chào mừng bạn đến với cộng đồng yêu tranh Zestwell Việt Nam. Chúng tôi sẽ gửi thông báo sớm nhất mỗi khi ra mắt bộ sưu tập và ấn bản giới hạn mới.</p>
       </div>
     `;
 

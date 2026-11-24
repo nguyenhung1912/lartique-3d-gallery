@@ -19,7 +19,7 @@ import {
 import { BagLineItem, formatMoney, getBagSummary } from '../../utils/galleryMath';
 import { PrintCrop } from '../print/PrintCrop';
 
-const USD_TO_VND_ESTIMATE = 25500;
+const USD_TO_VND_ESTIMATE = 25000;
 
 export const ORDER_STATUS_LABELS: Record<OrderStatus, string> = {
   PENDING: 'Chờ xác nhận',
@@ -111,9 +111,9 @@ export function CheckoutModal({
   const displaySubtotal = orderSummary ? orderSummary.subtotal : subtotal;
   const displayShipping = orderSummary
     ? orderSummary.shipping
-    : displaySubtotal >= 100
+    : displaySubtotal >= 80
       ? 0
-      : 15;
+      : 2;
   const displayTax = orderSummary
     ? orderSummary.tax
     : Math.round(displaySubtotal * 0.08 * 100) / 100;
@@ -274,12 +274,13 @@ export function CheckoutModal({
                       currencies,
                     )}
                   </strong>
-                  {createdOrder.paymentMethod === 'VIETQR' && (
-                    <span>
-                      {' '}
-                      (≈ {formatEstimatedVnd(createdOrder.totalUsd)})
-                    </span>
-                  )}
+                  {createdOrder.paymentMethod === 'VIETQR' &&
+                    createdOrder.currency !== 'VND' && (
+                      <span>
+                        {' '}
+                        (≈ {formatEstimatedVnd(createdOrder.totalUsd)})
+                      </span>
+                    )}
                 </p>
               </div>
             </div>
@@ -377,7 +378,7 @@ export function CheckoutModal({
                     id="checkout-email"
                     type="email"
                     className="checkout-input"
-                    placeholder="minhanh@studio.com"
+                    placeholder="ban@zestwell.vn"
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     required

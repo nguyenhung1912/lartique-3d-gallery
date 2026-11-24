@@ -26,11 +26,11 @@ import {
   updateBagItemQuantity,
 } from '../utils/galleryMath.js';
 
-const CURRENCY_ORDER: CurrencyCode[] = ['USD', 'EUR', 'GBP'];
+const CURRENCY_ORDER: CurrencyCode[] = ['VND', 'USD', 'EUR'];
 const STORAGE_KEYS = {
   bag: 'zestwell:bag:v1',
   saved: 'zestwell:saved:v1',
-  currency: 'zestwell:currency:v1',
+  currency: 'zestwell:currency:v2',
   recentOrders: 'zestwell:orders:v1',
 } as const;
 
@@ -122,11 +122,11 @@ function loadInitialSaved(): number[] {
 }
 
 function loadInitialCurrency(): CurrencyCode {
-  const parsed = loadFromStorage<unknown>(STORAGE_KEYS.currency, 'USD');
+  const parsed = loadFromStorage<unknown>(STORAGE_KEYS.currency, 'VND');
   return typeof parsed === 'string' &&
     CURRENCY_ORDER.includes(parsed as CurrencyCode)
     ? (parsed as CurrencyCode)
-    : 'USD';
+    : 'VND';
 }
 
 function loadInitialRecentOrders(): string[] {

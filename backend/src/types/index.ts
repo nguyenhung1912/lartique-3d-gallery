@@ -1,4 +1,4 @@
-export type CurrencyCode = 'USD' | 'EUR' | 'GBP';
+export type CurrencyCode = 'VND' | 'USD' | 'EUR';
 
 export interface CurrencyInfo {
   code: CurrencyCode;

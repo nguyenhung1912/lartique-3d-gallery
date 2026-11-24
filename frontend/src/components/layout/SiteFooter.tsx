@@ -3,7 +3,7 @@ import { subscriberApi } from '../../api/subscriberApi';
 import { CurrencyCode, PRINTS } from '../../data/prints';
 import { NavSectionModal } from './NavBar';
 
-const CURRENCY_LIST: readonly CurrencyCode[] = ['USD', 'EUR', 'GBP'];
+const CURRENCY_LIST: readonly CurrencyCode[] = ['VND', 'USD', 'EUR'];
 
 const TEAM_MEMBERS: readonly string[] = [
   'Võ Thị Thanh Tuyền',
@@ -96,8 +96,8 @@ export function SiteFooter({
               Zestwell
             </button>
             <p className="footer-blurb">
-              Ấn bản tranh in gouache giới hạn từ các họa sĩ Bắc Âu, in theo đơn
-              đặt hàng trên giấy lưu trữ mờ mịn.
+              Ấn bản tranh in gouache giới hạn từ các họa sĩ độc lập tại Việt Nam,
+              in giclée theo đơn đặt hàng trên giấy mỹ thuật lưu trữ tại TP. Hồ Chí Minh.
             </p>
 
             <div className="footer-dispatch">
@@ -115,7 +115,7 @@ export function SiteFooter({
                     id={emailInputId}
                     type="email"
                     className="footer-input"
-                    placeholder="email@studio.com"
+                    placeholder="ban@zestwell.vn"
                     value={email}
                     disabled={submitting}
                     onChange={(e) => {
@@ -237,10 +237,10 @@ export function SiteFooter({
           </div>
 
           <div className="footer-col">
-            <div className="footer-col-label">Atelier</div>
-            <p className="footer-meta-line">Bredgade 45, Copenhagen</p>
+            <div className="footer-col-label">Xưởng &amp; Phòng tranh</div>
+            <p className="footer-meta-line">45 Đồng Khởi, Quận 1, TP. Hồ Chí Minh</p>
             <p className="footer-meta-line footer-meta-muted">
-              Giấy lưu trữ mờ &amp; Cotton Rag 200–310 gsm
+              Giấy mỹ thuật &amp; Fine Art Cotton 200–310 gsm
             </p>
 
             <div className="footer-currency-block">
@@ -312,9 +312,9 @@ export function SiteFooter({
 
         <div className="footer-bottom">
           <div className="footer-colophon">
-            <span>© 2026 ZESTWELL</span>
+            <span>© 2026 ZESTWELL VIỆT NAM</span>
             <span aria-hidden="true">·</span>
-            <span>CITRUS SEASON</span>
+            <span>MÙA NẮNG HẠ</span>
             <span aria-hidden="true">·</span>
             <span>NHÓM 7</span>
           </div>

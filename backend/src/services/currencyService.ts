@@ -3,7 +3,7 @@ import { CURRENCIES_DATA } from '../data/printsData.js';
 import { CurrencyCode, CurrencyInfo } from '../types/index.js';
 import { BadRequestError } from '../utils/errors.js';
 
-const CURRENCY_ORDER: readonly string[] = ['USD', 'EUR', 'GBP'];
+const CURRENCY_ORDER: readonly string[] = ['VND', 'USD', 'EUR'];
 
 export class CurrencyService {
   public async getAllCurrencies(): Promise<CurrencyInfo[]> {

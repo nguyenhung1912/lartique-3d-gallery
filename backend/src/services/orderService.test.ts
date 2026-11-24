@@ -9,71 +9,78 @@ after(async () => {
   await disconnectDatabase();
 });
 
-test('printService returns all 9 prints and can retrieve a print by ID', async () => {
+test('printService returns all 9 Vietnamese prints and can retrieve a print by ID', async () => {
   const all = await printService.getAllPrints();
   assert.equal(all.length, 9);
 
   const print0 = await printService.getPrintById(0);
-  assert.equal(print0.title, 'Lemons on Gingham');
+  assert.equal(print0.title, 'Chanh Vàng Khăn Ca-rô');
+  assert.equal(print0.artist, 'Minh Khuê');
   assert.equal(print0.price, 60);
 });
 
-test('currencyService correctly retrieves exchange rates and converts amounts', async () => {
+test('currencyService correctly retrieves VND/USD/EUR exchange rates and converts amounts', async () => {
   const currencies = await currencyService.getAllCurrencies();
   assert.equal(currencies.length, 3);
+  assert.equal(currencies[0].code, 'VND');
 
-  const usd = await currencyService.getCurrency('USD');
-  assert.equal(usd.rate, 1.0);
+  const vnd = await currencyService.getCurrency('VND');
+  assert.equal(vnd.rate, 25000);
+
+  const convertedVnd = await currencyService.convert(60, 'VND');
+  assert.equal(convertedVnd, 1500000);
 
   const convertedEur = await currencyService.convert(100, 'EUR');
   assert.equal(convertedEur, 92);
 });
 
-test('orderService correctly calculates line items, extra frame pricing, tax, and free shipping threshold', async () => {
-  // Test with subtotal < $100 -> standard shipping ($15) applies
+test('orderService correctly calculates line items, extra frame pricing, tax, and VN shipping threshold', async () => {
+  // Subtotal $60 (1.500.000 ₫) < $80 (2.000.000 ₫) -> standard shipping $2 (50.000 ₫)
   const resultStandard = await orderService.calculateOrder(
     [
       {
         printId: 0,
         paper: 'Giấy mỹ thuật',
-        size: '11.7 × 16.5" (A3)',
+        size: '30 × 42 cm (A3)',
         signature: 'Không chữ ký',
         frame: 'Unframed', // extraPrice: 0
         quantity: 1, // basePrice: $60
       },
     ],
-    'USD',
+    'VND',
   );
 
   assert.equal(resultStandard.subtotal, 60);
-  assert.equal(resultStandard.shipping, 15);
+  assert.equal(resultStandard.shipping, 2);
   assert.equal(resultStandard.freeShippingApplied, false);
   assert.equal(resultStandard.tax, 4.8); // 8% of 60
-  assert.equal(resultStandard.total, 79.8); // 60 + 15 + 4.8
+  assert.equal(resultStandard.total, 66.8); // 60 + 2 + 4.8
+  assert.equal(resultStandard.convertedSubtotal, 1500000);
+  assert.equal(resultStandard.convertedShipping, 50000);
 
-  // Test with frame ($30) + quantity 2 -> subtotal = ($60 + $30) * 2 = $180 >= $100 -> Free Shipping
+  // Frame ($30) + print ($60) = $90 (2.250.000 ₫) >= $80 (2.000.000 ₫) -> Free Shipping
   const resultFreeShip = await orderService.calculateOrder(
     [
       {
         printId: 0,
         paper: 'Giấy mỹ thuật',
-        size: '11.7 × 16.5" (A3)',
+        size: '30 × 42 cm (A3)',
         signature: 'Không chữ ký',
         frame: 'Classic Frame', // extraPrice: 30 -> unitPrice: 90
-        quantity: 2,
+        quantity: 1,
       },
     ],
-    'USD',
+    'VND',
   );
 
-  assert.equal(resultFreeShip.subtotal, 180);
+  assert.equal(resultFreeShip.subtotal, 90);
   assert.equal(resultFreeShip.shipping, 0);
   assert.equal(resultFreeShip.freeShippingApplied, true);
-  assert.equal(resultFreeShip.tax, 14.4); // 8% of 180
-  assert.equal(resultFreeShip.total, 194.4);
+  assert.equal(resultFreeShip.tax, 7.2);
+  assert.equal(resultFreeShip.total, 97.2);
 });
 
-test('orderService creates, retrieves, and confirms payment for a real order', async () => {
+test('orderService creates, retrieves, and confirms payment for a real VND order', async () => {
   await assert.rejects(
     () =>
       orderService.createOrder({
@@ -82,7 +89,7 @@ test('orderService creates, retrieves, and confirms payment for a real order', a
         customerPhone: '123',
         shippingAddress: 'VN',
         paymentMethod: 'COD',
-        currency: 'USD',
+        currency: 'VND',
         items: [],
       }),
     /họ tên/i,
@@ -92,15 +99,15 @@ test('orderService creates, retrieves, and confirms payment for a real order', a
     customerName: 'Nguyễn Minh Anh',
     customerEmail: 'minhanh@example.com',
     customerPhone: '0909123456',
-    shippingAddress: '123 Nguyễn Huệ, Quận 1, TP.HCM',
+    shippingAddress: '123 Nguyễn Huệ, Quận 1, TP. Hồ Chí Minh',
     note: 'Giao giờ hành chính',
     paymentMethod: 'VIETQR',
-    currency: 'USD',
+    currency: 'VND',
     items: [
       {
         printId: 0,
         paper: 'Giấy mỹ thuật',
-        size: '11.7 × 16.5" (A3)',
+        size: '30 × 42 cm (A3)',
         signature: 'Không chữ ký',
         frame: 'Classic Frame',
         quantity: 1,
@@ -109,10 +116,12 @@ test('orderService creates, retrieves, and confirms payment for a real order', a
   });
 
   assert.match(created.orderCode, /^ZW-\d{6}-[A-F0-9]{4}$/);
+  assert.equal(created.currency, 'VND');
   assert.equal(created.subtotalUsd, 90);
-  assert.equal(created.shippingUsd, 15);
+  assert.equal(created.shippingUsd, 0);
   assert.equal(created.taxUsd, 7.2);
-  assert.equal(created.totalUsd, 112.2);
+  assert.equal(created.totalUsd, 97.2);
+  assert.equal(created.convertedTotal, 2430000);
   assert.equal(created.paymentStatus, 'PENDING');
   assert.equal(created.orderStatus, 'PENDING');
   assert.equal(created.items.length, 1);
@@ -127,7 +136,6 @@ test('orderService creates, retrieves, and confirms payment for a real order', a
       assert.equal(paid.paymentStatus, 'PAID');
       assert.equal(paid.orderStatus, 'CONFIRMED');
     } finally {
-      // Clean up test order and restore stock in Neon
       await prisma.order.delete({ where: { orderCode: created.orderCode } });
       await prisma.print.update({
         where: { id: 0 },

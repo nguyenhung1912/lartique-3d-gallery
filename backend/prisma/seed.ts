@@ -30,6 +30,15 @@ async function main() {
     });
   }
 
+  // Remove deprecated currencies not in CURRENCIES_DATA (e.g., GBP)
+  await prisma.currency.deleteMany({
+    where: {
+      code: {
+        notIn: Object.keys(CURRENCIES_DATA),
+      },
+    },
+  });
+
   for (const currency of Object.values(CURRENCIES_DATA)) {
     await prisma.currency.upsert({
       where: { code: currency.code },

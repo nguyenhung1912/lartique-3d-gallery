@@ -27,97 +27,97 @@ export const ARTWORK_SHEET_CONFIG = {
 };
 
 const DESCRIPTION_SUFFIX =
-  ', vẽ bằng tông màu gouache phẳng. In trên giấy lưu trữ nghệ thuật với bề mặt mờ mịn.';
+  ', vẽ bằng tông màu gouache rực rỡ. In giclée trên giấy mỹ thuật lưu trữ bề mặt mờ mịn tại xưởng TP. Hồ Chí Minh.';
 
 export const PRINTS_DATA: PrintItem[] = [
   {
     id: 0,
-    title: 'Lemons on Gingham',
-    artist: 'Tova Lindqvist',
+    title: 'Chanh Vàng Khăn Ca-rô',
+    artist: 'Minh Khuê',
     year: 2024,
     price: 60,
     description:
-      'Mặt bàn đầy nắng với những quả chanh vàng, bình kẻ sọc và khăn trải bàn kẻ ô xanh' +
+      'Mặt bàn ngập nắng với những quả chanh vàng, bình gốm kẻ sọc và khăn trải bàn kẻ ô xanh mát' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 1,
-    title: 'Oranges & Stripe',
-    artist: 'Elise Marten',
+    title: 'Cam Tươi & Sọc Kẹo',
+    artist: 'Lan Anh',
     year: 2024,
     price: 60,
     description:
-      'Chiếc bát kẻ sọc chất đầy cam tươi trên tấm khăn trải bàn sọc kẹo ngọt' +
+      'Chiếc bát kẻ sọc chất đầy cam tươi trên tấm khăn trải bàn sọc kẹo ngọt rực rỡ' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 2,
-    title: 'Pink Blooms',
-    artist: 'Soren Vale',
+    title: 'Hoa Vườn Sắc Hồng',
+    artist: 'Hoàng Nam',
     year: 2023,
     price: 55,
     description:
-      'Những đóa hoa vườn sắc hồng trong chiếc bình kẻ sọc xanh coban trên nền vàng ấm' +
+      'Những đóa hoa vườn sắc hồng trong chiếc bình kẻ sọc xanh coban trên nền vàng ấm áp' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 3,
-    title: 'Citrus Jug',
-    artist: 'Nora Feldt',
+    title: 'Bình Chanh Nắng Sớm',
+    artist: 'Thảo Vy',
     year: 2024,
     price: 60,
     description:
-      'Nhành chanh xanh lá cắm trong chiếc bình kẻ sọc trên mặt bàn ngập nắng' +
+      'Nhành chanh xanh lá cắm trong chiếc bình kẻ sọc trên mặt bàn ban mai ngập nắng' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 4,
-    title: 'Teacup & Lemon',
-    artist: 'Ada Kerrow',
+    title: 'Tách Trà & Lát Chanh',
+    artist: 'Ngọc Diệp',
     year: 2023,
     price: 50,
     description:
-      'Tách trà họa tiết xanh cùng lát chanh tươi trong ánh nắng ban mai' +
+      'Tách trà họa tiết xanh cùng lát chanh tươi thanh mát trong ánh nắng buổi sáng' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 5,
-    title: 'Blood Orange Bowl',
-    artist: 'Pim Halden',
+    title: 'Bát Cam Đỏ Chiều Hạ',
+    artist: 'Gia Huy',
     year: 2024,
     price: 60,
     description:
-      'Những nửa cam đỏ rực rỡ trong chiếc bát trắng trên nền xanh thẫm' +
+      'Những nửa cam đỏ rực rỡ trong chiếc bát trắng nổi bật trên nền xanh thẫm' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 6,
-    title: 'Lemon Tree, Window',
-    artist: 'Ines Morrow',
+    title: 'Cây Chanh Bên Ô Cửa',
+    artist: 'Thanh Trúc',
     year: 2022,
     price: 65,
     description:
-      'Chậu cây chanh đặt cạnh ô cửa mở trên chiếc bàn trải khăn kẻ ô' +
+      'Chậu cây chanh đặt cạnh ô cửa mở đón gió trên chiếc bàn trải khăn kẻ ô' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 7,
-    title: 'Grapefruit Halves',
-    artist: 'Juno Basset',
+    title: 'Hai Nửa Bưởi Hồng',
+    artist: 'Khánh Linh',
     year: 2024,
     price: 55,
     description:
-      'Hai nửa bưởi hồng đặt trên chiếc đĩa kẻ ô vẽ tay' +
+      'Hai nửa bưởi hồng mọng nước đặt trên chiếc đĩa kẻ ô vẽ tay tinh tế' +
       DESCRIPTION_SUFFIX,
   },
   {
     id: 8,
-    title: 'Daisies in Stripes',
-    artist: 'Wren Calloway',
+    title: 'Cúc Trắng Bình Kẻ Sọc',
+    artist: 'Bảo Châu',
     year: 2023,
     price: 55,
     description:
-      'Những bông cúc trắng trong chiếc bình cao kẻ sọc nổi bật trên nền hồng phấn' +
+      'Những bông cúc trắng trong chiếc bình cao kẻ sọc nổi bật trên nền hồng phấn dịu nhẹ' +
       DESCRIPTION_SUFFIX,
   },
 ];
@@ -129,10 +129,10 @@ export const PAPER_OPTIONS = [
 ] as const;
 
 export const SIZE_OPTIONS = [
-  '11.7 × 16.5" (A3)',
-  '16.5 × 23.4" (A2)',
-  '23.4 × 33.1" (A1)',
-  '33.1 × 46.8" (A0)',
+  '30 × 42 cm (A3)',
+  '42 × 60 cm (A2)',
+  '60 × 84 cm (A1)',
+  '84 × 119 cm (A0)',
 ] as const;
 
 export const SIGNATURE_OPTIONS = [
@@ -141,10 +141,16 @@ export const SIGNATURE_OPTIONS = [
 ] as const;
 
 export const FRAME_OPTIONS: FrameOption[] = [
-  { id: 'Unframed', label: 'Không khung', borderColor: null, borderWidthW: 0, extraPrice: 0 },
+  {
+    id: 'Unframed',
+    label: 'Không khung',
+    borderColor: null,
+    borderWidthW: 0,
+    extraPrice: 0,
+  },
   {
     id: 'Classic Frame',
-    label: 'Khung cổ điển',
+    label: 'Khung gỗ sồi',
     borderColor: '#C99A63',
     borderWidthW: 4,
     extraPrice: 30,
@@ -162,24 +168,24 @@ export const ACCORDIONS: AccordionInfo[] = [
   {
     id: 'paper',
     title: 'Chất liệu giấy & Kích thước',
-    body: 'Giấy mỹ thuật có bề mặt mờ mịn, định lượng 200 gsm. Giấy Fine Art làm từ cotton rag 310 gsm với vân giấy dịu nhẹ. Giấy tái chế sử dụng 100% sợi giấy tái chế sau tiêu dùng.',
+    body: 'Giấy mỹ thuật có bề mặt mờ mịn, định lượng 200 gsm. Giấy Fine Art làm từ cotton 310 gsm cho độ sâu màu chuẩn bảo tàng. Giấy tái chế sử dụng 100% sợi giấy thân thiện môi trường.',
   },
   {
     id: 'delivery',
-    title: 'Thông tin giao hàng',
-    body: 'Tranh được in theo đơn đặt hàng và giao dạng cuộn trong ống bảo vệ trong vòng 3–5 ngày làm việc. Tranh có khung được đóng gói phẳng và giao trong 7–10 ngày làm việc.',
+    title: 'Giao hàng toàn quốc',
+    body: 'Phí giao hàng toàn quốc đồng giá 50.000 ₫ (miễn phí cho đơn từ 2.000.000 ₫). Tranh không khung giao trong 2–4 ngày làm việc; tranh có khung đóng thùng chống sốc giao trong 4–7 ngày làm việc.',
   },
   {
     id: 'returns',
     title: 'Chính sách đổi trả',
-    body: 'Tranh không khung có thể đổi trả trong vòng 30 ngày nếu còn nguyên ống bảo vệ ban đầu. Các ấn bản có chữ ký không áp dụng đổi trả.',
+    body: 'Hỗ trợ đổi trả trong vòng 15 ngày đối với tranh không khung còn nguyên ống bảo vệ hoặc lỗi do vận chuyển. Các ấn bản có chữ ký họa sĩ không áp dụng đổi trả.',
   },
 ];
 
 export const CURRENCIES_DATA: Record<CurrencyCode, CurrencyInfo> = {
+  VND: { code: 'VND', symbol: '₫', rate: 25000 },
   USD: { code: 'USD', symbol: '$', rate: 1.0 },
   EUR: { code: 'EUR', symbol: '€', rate: 0.92 },
-  GBP: { code: 'GBP', symbol: '£', rate: 0.79 },
 };
 
 export const CATALOG_OPTIONS: CatalogOptions = {

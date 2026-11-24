@@ -423,7 +423,7 @@ export function UtilityModals({
         onClick={onCloseSearch}
         role="dialog"
         aria-modal="true"
-        aria-label="Tìm kiếm tranh Citrus Season"
+        aria-label="Tìm kiếm tranh Mùa Nắng Hạ"
       >
         <div className="modal-card" onClick={(e) => e.stopPropagation()}>
           <div className="modal-head">
@@ -854,24 +854,24 @@ export function UtilityModals({
     { title: string; paragraphs: string[] }
   > = {
     info: {
-      title: 'Zestwell — Citrus Season',
+      title: 'Zestwell — Mùa Nắng Hạ',
       paragraphs: [
-        'Zestwell phát hành các ấn bản tranh in màu gouache giới hạn từ những họa sĩ độc lập tại Bắc Âu. Citrus Season quy tụ chín bức tĩnh vật trên bàn ngập tràn ánh nắng, trưng bày dọc hành lang mái vòm ấm áp.',
-        'Mỗi bản in đều được thực hiện theo công nghệ giclée khi có đơn đặt hàng trên giấy cotton hoặc giấy mờ không axit chuẩn lưu trữ, kiểm duyệt thủ công và gửi đi từ studio của chúng tôi tại Copenhagen.',
+        'Zestwell Việt Nam phát hành các ấn bản tranh in màu gouache giới hạn từ các họa sĩ độc lập trong nước. Bộ sưu tập Mùa Nắng Hạ quy tụ chín bức tĩnh vật rực rỡ sắc nắng, trưng bày dọc hành lang mái vòm 3D ấm áp.',
+        'Mỗi tác phẩm đều được in giclée theo đơn đặt hàng trên giấy mỹ thuật hoặc giấy cotton không axit chuẩn lưu trữ, kiểm duyệt thủ công và giao đi toàn quốc từ xưởng của chúng tôi tại Quận 1, TP. Hồ Chí Minh.',
       ],
     },
     auctions: {
-      title: 'Đấu giá tại Studio',
+      title: 'Đấu giá tại Phòng tranh',
       paragraphs: [
-        'Các tác phẩm màu gouache nguyên bản trên giấy ép lạnh thuộc bộ sưu tập Citrus Season được mở đấu giá cho nhà sưu tầm vào Chủ nhật đầu tiên hằng tháng.',
-        'Các bản in lưu trữ có chữ ký và đánh số luôn sẵn sàng đặt mua tại hành lang trưng bày 3D và danh mục cửa hàng.',
+        'Các tác phẩm vẽ tay màu gouache nguyên bản trên giấy ép lạnh thuộc bộ sưu tập Mùa Nắng Hạ được mở phiên đấu giá cho nhà sưu tầm vào Chủ nhật đầu tiên hằng tháng tại TP. Hồ Chí Minh và trực tuyến.',
+        'Các ấn bản in lưu trữ có chữ ký và đánh số luôn sẵn sàng đặt mua ngay tại hành lang 3D và mục Cửa hàng.',
       ],
     },
     help: {
       title: 'Giao hàng & Bảo quản',
       paragraphs: [
-        'Tranh không khung được cuộn trong giấy lụa bảo quản và gửi đi trong 3–5 ngày làm việc. Tranh có khung được giao phẳng trong thùng carton thiết kế riêng trong 7–10 ngày làm việc.',
-        'Tranh không khung có thể đổi trả trong vòng 30 ngày trong ống bảo vệ nguyên bản. Tránh treo tranh in gouache dưới ánh nắng trực tiếp kéo dài.',
+        'Phí giao hàng toàn quốc đồng giá 50.000 ₫, miễn phí cho đơn từ 2.000.000 ₫. Tranh không khung được cuộn trong giấy lụa bảo quản và giao trong 2–4 ngày làm việc; tranh có khung đóng thùng chống sốc giao trong 4–7 ngày làm việc.',
+        'Hỗ trợ đổi trả trong 15 ngày với tranh không khung còn nguyên ống bảo vệ. Nên treo tranh nơi thoáng mát, tránh ánh nắng trực tiếp chiếu lâu dài.',
       ],
     },
   };

@@ -14,7 +14,7 @@ export class OrderController {
       const { items, currency } = req.body;
       const result = await orderService.calculateOrder(
         items,
-        (currency as CurrencyCode) || 'USD',
+        (currency as CurrencyCode) || 'VND',
       );
       sendSuccess(res, result);
     } catch (error) {

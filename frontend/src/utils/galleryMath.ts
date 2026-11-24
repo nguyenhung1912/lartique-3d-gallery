@@ -323,7 +323,14 @@ export function formatMoney(
   spacedSymbol = true,
   currencyMap: Record<CurrencyCode, { symbol: string; rate: number }> = CURRENCIES,
 ): string {
-  const cfg = currencyMap[currency] ?? CURRENCIES[currency];
+  const cfg = currencyMap[currency] ?? CURRENCIES[currency] ?? CURRENCIES.VND;
+
+  if (currency === 'VND') {
+    const vndAmount = Math.round(usdAmount * cfg.rate);
+    const formatted = vndAmount.toLocaleString('vi-VN');
+    return spacedSymbol ? `${formatted} ${cfg.symbol}` : `${formatted}${cfg.symbol}`;
+  }
+
   const converted = Math.round(usdAmount * cfg.rate * 100) / 100;
   if (spacedSymbol) {
     return `${cfg.symbol} ${converted.toFixed(2)}`;

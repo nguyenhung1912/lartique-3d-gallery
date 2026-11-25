@@ -95,7 +95,7 @@ export function GalleryHud({
           <p className="gui-kicker">
             <span className="mask-line">
               <span className="reveal-inner" style={delayFor(2)}>
-                BẠN ĐANG DẠO BƯỚC QUA
+                BẠN ĐANG DẠO BƯỚC QUA BỘ SƯU TẬP
               </span>
             </span>
           </p>

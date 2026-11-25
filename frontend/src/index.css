@@ -398,7 +398,7 @@ main#gallery.cursor-pointer {
 .gui-caption {
   position: absolute;
   left: calc(25 * var(--u));
-  bottom: calc(30 * var(--u));
+  bottom: calc(20 * var(--u));
   pointer-events: none;
 }
 
@@ -408,10 +408,10 @@ main#gallery.cursor-pointer {
   font-weight: 600;
   letter-spacing: 0.1em;
   width: max-content;
-  margin: 0 0 calc(10 * var(--u)) calc(3 * var(--u));
-  padding: 4px 10px;
+  margin: 0 0 calc(2 * var(--u)) calc(3 * var(--u));
+  padding: 5px 12px;
   border-radius: 6px;
-  background: rgba(255, 249, 236, 0.85);
+  background: rgba(255, 249, 236, 0.88);
   color: var(--ink);
   text-transform: uppercase;
 }
@@ -423,13 +423,14 @@ main#gallery.cursor-pointer {
 
 .gui-headline {
   margin: 0;
+  padding: 0.18em 0 0.12em;
   font-family: var(--font-cond);
   font-weight: 600;
-  font-size: calc(164 * var(--u));
-  line-height: 0.88;
-  letter-spacing: 0.01em;
+  font-size: calc(150 * var(--u));
+  line-height: 1.18;
+  letter-spacing: 0.015em;
   white-space: nowrap;
-  transform: scaleX(0.88);
+  transform: scaleX(0.9);
   transform-origin: bottom left;
   text-transform: uppercase;
   color: var(--ink);
@@ -438,8 +439,8 @@ main#gallery.cursor-pointer {
 
 .gui-enter-link {
   position: absolute;
-  left: calc(920 * var(--u));
-  bottom: 0;
+  left: calc(880 * var(--u));
+  bottom: calc(18 * var(--u));
   font-family: var(--font-sans);
   font-size: max(13px, calc(12.5 * var(--u)));
   font-weight: 600;
@@ -450,7 +451,7 @@ main#gallery.cursor-pointer {
   border: 1.5px solid var(--ink);
   border-radius: 99px;
   padding: 6px 16px;
-  margin-bottom: calc(8 * var(--u));
+  margin-bottom: 0;
   min-height: 32px;
   display: inline-flex;
   align-items: center;
@@ -1767,12 +1768,13 @@ footer.site-footer {
   }
 
   .gui-headline {
-    font-size: min(23.5vw, 19vh);
-    line-height: 0.84;
+    font-size: min(19vw, 15vh);
+    line-height: 1.18;
+    padding: 0.14em 0 0.1em;
     white-space: normal;
-    transform: scaleX(0.855);
+    transform: scaleX(0.9);
     transform-origin: bottom left;
-    max-width: 116%;
+    max-width: 112%;
   }
 
   .gui-headline-word {

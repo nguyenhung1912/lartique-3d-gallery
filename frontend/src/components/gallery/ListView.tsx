@@ -7,7 +7,7 @@ import { NavSectionModal } from '../layout/NavBar';
 import { PrintCrop } from '../print/PrintCrop';
 import { SiteFooter } from '../layout/SiteFooter';
 
-const PRINTS_PER_PAGE = 6;
+const PRINTS_PER_PAGE = 10;
 
 interface ListViewProps {
   isOpen: boolean;

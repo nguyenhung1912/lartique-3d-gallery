@@ -51,10 +51,17 @@ export function ListView({
   const sectionRef = useRef<HTMLElement | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
+  const safeCategory: PrintCategoryFilter =
+    typeof selectedCategory === 'string' &&
+    (selectedCategory === 'all' ||
+      PRINT_CATEGORIES.some((c) => c.id === selectedCategory))
+      ? selectedCategory
+      : 'all';
+
   const filteredPrints = useMemo(() => {
-    if (selectedCategory === 'all') return prints;
-    return prints.filter((p) => p.category === selectedCategory);
-  }, [prints, selectedCategory]);
+    if (safeCategory === 'all') return prints;
+    return prints.filter((p) => p.category === safeCategory);
+  }, [prints, safeCategory]);
 
   const totalPages = Math.max(
     1,
@@ -64,7 +71,7 @@ export function ListView({
   // Reset to page 1 when category changes
   useEffect(() => {
     setCurrentPage(1);
-  }, [selectedCategory]);
+  }, [safeCategory]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -77,9 +84,9 @@ export function ListView({
   const visiblePrints = filteredPrints.slice(startIdx, endIdx);
 
   const activeCategoryInfo =
-    selectedCategory === 'all'
+    safeCategory === 'all'
       ? null
-      : PRINT_CATEGORIES.find((c) => c.id === selectedCategory) ?? null;
+      : PRINT_CATEGORIES.find((c) => c.id === safeCategory) ?? null;
 
   const handleGoPage = (nextPage: number) => {
     const clamped = Math.max(1, Math.min(totalPages, nextPage));
@@ -130,8 +137,8 @@ export function ListView({
           <button
             type="button"
             role="tab"
-            aria-selected={selectedCategory === 'all'}
-            className={`category-pill ${selectedCategory === 'all' ? 'is-active' : ''}`}
+            aria-selected={safeCategory === 'all'}
+            className={`category-pill ${safeCategory === 'all' ? 'is-active' : ''}`}
             onClick={() => onSelectCategory('all')}
             tabIndex={isOpen ? 0 : -1}
             data-testid="category-tab-all"
@@ -142,7 +149,7 @@ export function ListView({
 
           {PRINT_CATEGORIES.map((cat) => {
             const count = prints.filter((p) => p.category === cat.id).length;
-            const isSelected = selectedCategory === cat.id;
+            const isSelected = safeCategory === cat.id;
             return (
               <button
                 key={cat.id}

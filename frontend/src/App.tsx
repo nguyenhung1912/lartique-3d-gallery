@@ -123,8 +123,10 @@ function GalleryApp() {
 
   const handleGoList = useCallback(
     (category?: PrintCategoryFilter) => {
-      if (category) {
+      if (typeof category === 'string') {
         setSelectedCategory(category);
+      } else {
+        setSelectedCategory('all');
       }
       setGalleryFooterOpen(false);
       closeSearch();
@@ -240,7 +242,7 @@ function GalleryApp() {
         onPrev={() => sceneControls.step(-1)}
         onNext={() => sceneControls.step(1)}
         onSelectGallery={() => handleGoGallery()}
-        onSelectList={handleGoList}
+        onSelectList={() => handleGoList('all')}
         onScrollToFooter={handleOpenGalleryFooter}
       />
 

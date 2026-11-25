@@ -16,7 +16,7 @@
   --w: calc(100vw / 1440);
   --font-sans: "Be Vietnam Pro", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   --font-serif: "Be Vietnam Pro", "Newsreader", Georgia, serif;
-  --font-display-serif: "Newsreader", Georgia, serif;
+  --font-display-serif: "Playfair Display", "Newsreader", Georgia, serif;
   --font-mono: "Be Vietnam Pro", "IBM Plex Mono", ui-monospace, monospace;
   --font-cond: "Oswald", "Be Vietnam Pro", sans-serif;
 }
@@ -90,8 +90,8 @@ header.nav.is-solid {
 .nav-logo {
   font-family: var(--font-display-serif);
   font-weight: 700;
-  font-size: max(22px, calc(23 * var(--u)));
-  letter-spacing: -0.01em;
+  font-size: max(20px, calc(22 * var(--u)));
+  letter-spacing: 0.09em;
   margin-right: calc(36 * var(--u));
   white-space: nowrap;
   flex-shrink: 0;
@@ -421,20 +421,94 @@ main#gallery.cursor-pointer {
   display: block;
 }
 
+@keyframes sunStarSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .gui-headline {
   margin: 0;
-  padding: 0.18em 0 0.12em;
+  padding: 0.2em 0.06em 0.18em;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.08em;
   font-family: var(--font-cond);
-  font-weight: 600;
-  font-size: calc(150 * var(--u));
-  line-height: 1.18;
+  font-weight: 700;
+  font-size: calc(122 * var(--u));
+  line-height: 1.12;
   letter-spacing: 0.015em;
   white-space: nowrap;
-  transform: scaleX(0.9);
-  transform-origin: bottom left;
-  text-transform: uppercase;
   color: var(--ink);
-  text-shadow: 0 2px 18px rgba(255, 249, 236, 0.92);
+}
+
+.gui-headline-prefix {
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-cond);
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+  color: #181426;
+  text-shadow:
+    0.03em 0.03em 0 rgba(252, 226, 119, 0.92),
+    0 4px 20px rgba(255, 249, 236, 0.9);
+}
+
+.gui-headline-sun {
+  width: 0.34em;
+  height: 0.34em;
+  margin: 0 0.1em 0 0.14em;
+  color: #D96528;
+  flex-shrink: 0;
+  align-self: center;
+  transform-origin: center;
+  animation: sunStarSpin 26s linear infinite;
+  filter: drop-shadow(0 2px 6px rgba(252, 226, 119, 0.85));
+}
+
+.gui-headline-accent {
+  position: relative;
+  display: inline-block;
+  padding-right: 0.08em;
+}
+
+.gui-headline-accent-text {
+  display: inline-block;
+  font-family: var(--font-display-serif);
+  font-style: italic;
+  font-weight: 800;
+  font-size: 1.06em;
+  letter-spacing: -0.015em;
+  text-transform: none;
+  padding: 0.06em 0.08em 0.04em 0.02em;
+  background: linear-gradient(
+    125deg,
+    #1A1726 0%,
+    #9F2E1A 38%,
+    #D66618 72%,
+    #B0331A 100%
+  );
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter:
+    drop-shadow(0.025em 0.03em 0 rgba(252, 226, 119, 0.92))
+    drop-shadow(0 6px 16px rgba(26, 23, 38, 0.14));
+}
+
+.gui-headline-brush {
+  position: absolute;
+  left: 0.02em;
+  right: 0.08em;
+  bottom: -0.05em;
+  width: calc(100% - 0.1em);
+  height: 0.15em;
+  pointer-events: none;
+  filter: drop-shadow(0 2px 4px rgba(252, 226, 119, 0.65));
 }
 
 .gui-enter-link {
@@ -1370,10 +1444,10 @@ footer.site-footer {
 }
 
 .footer-logo {
-  font-family: var(--font-serif);
-  font-weight: 500;
-  font-size: max(22px, calc(26 * var(--w)));
-  letter-spacing: -0.01em;
+  font-family: var(--font-display-serif);
+  font-weight: 700;
+  font-size: max(21px, calc(24 * var(--w)));
+  letter-spacing: 0.09em;
   line-height: 1;
   min-height: 24px;
   display: inline-flex;
@@ -1789,17 +1863,23 @@ footer.site-footer {
   }
 
   .gui-headline {
-    font-size: min(19vw, 15vh);
-    line-height: 1.18;
-    padding: 0.14em 0 0.1em;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0;
+    font-size: min(14.5vw, 11.5vh);
+    line-height: 1.08;
+    padding: 0.16em 0.04em 0.14em;
     white-space: normal;
-    transform: scaleX(0.9);
-    transform-origin: bottom left;
-    max-width: 112%;
   }
 
   .gui-headline-word {
-    display: block;
+    display: inline-flex;
+  }
+
+  .gui-headline-sun {
+    width: 0.36em;
+    height: 0.36em;
   }
 
   .gui-enter-link {
@@ -2835,7 +2915,8 @@ section#gallery-footer.is-open {
   .gui-scroll-down-btn,
   .footer-scroll-up-btn,
   .scroll-arrow-svg.is-down,
-  .scroll-arrow-svg.is-up {
+  .scroll-arrow-svg.is-up,
+  .gui-headline-sun {
     animation: none;
   }
 }
@@ -3327,7 +3408,8 @@ section#gallery-footer.is-open {
 .auth-slider-logo {
   font-family: var(--font-display-serif);
   font-weight: 700;
-  font-size: 18px;
+  font-size: 16px;
+  letter-spacing: 0.09em;
   line-height: 1.1;
   color: var(--ink);
 }

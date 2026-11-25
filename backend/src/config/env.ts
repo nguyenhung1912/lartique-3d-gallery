@@ -27,5 +27,5 @@ export const ENV = {
   JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
   RESEND_API_KEY: process.env.RESEND_API_KEY || '',
   EMAIL_FROM:
-    process.env.EMAIL_FROM || 'Zestwell Studio <onboarding@resend.dev>',
+    process.env.EMAIL_FROM || "L'ARTIQUE Studio <onboarding@resend.dev>",
 } as const;

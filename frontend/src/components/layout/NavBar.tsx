@@ -130,9 +130,9 @@ export function NavBar({
         className="nav-logo nav-reveal"
         style={delayFor(5)}
         onClick={onGoGallery}
-        aria-label="Zestwell — quay lại phòng trưng bày"
+        aria-label="L'ARTIQUE — quay lại phòng trưng bày"
       >
-        Zestwell
+        L&apos;ARTIQUE
       </button>
 
       <nav
@@ -365,7 +365,7 @@ export function NavBar({
               exit={{ opacity: 0, y: -10 }}
               transition={{ duration: 0.2, ease: 'easeOut' }}
               className="mobile-nav-panel"
-              aria-label="Menu di động Zestwell"
+              aria-label="Menu di động L'ARTIQUE"
               data-testid="mobile-nav-panel"
             >
               <div className="mobile-nav-section">

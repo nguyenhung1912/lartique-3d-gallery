@@ -34,7 +34,7 @@ export const GalleryCanvas = forwardRef<HTMLDivElement, GalleryCanvasProps>(
         data-mode={debugScene?.mode ?? 'intro'}
         data-theta={debugScene?.theta ?? 0.14}
         data-focused-print={debugScene?.focusedPrintId ?? ''}
-        aria-label="Hành lang phòng trưng bày 3D uốn cong Zestwell"
+        aria-label="Hành lang phòng trưng bày 3D uốn cong L'ARTIQUE"
       >
         <div id="veil" className={introReady ? 'is-cleared' : ''} />
 

@@ -91,7 +91,7 @@ export function SiteFooter({
   };
 
   return (
-    <footer className={`site-footer ${extraClassName}`} aria-label="Chân trang Zestwell">
+    <footer className={`site-footer ${extraClassName}`} aria-label="Chân trang L'ARTIQUE">
       <div className="footer-inner">
         <div className="footer-grid">
           <div className="footer-brand-col">
@@ -101,7 +101,7 @@ export function SiteFooter({
               onClick={onGoGallery}
               tabIndex={tabIndex}
             >
-              Zestwell
+              L&apos;ARTIQUE
             </button>
             <p className="footer-blurb">
               Ấn bản tranh in gouache giới hạn từ các họa sĩ độc lập tại Việt Nam,
@@ -123,7 +123,7 @@ export function SiteFooter({
                     id={emailInputId}
                     type="email"
                     className="footer-input"
-                    placeholder="ban@zestwell.vn"
+                    placeholder="ban@lartique.vn"
                     value={email}
                     disabled={submitting}
                     onChange={(e) => {
@@ -230,7 +230,7 @@ export function SiteFooter({
                   onClick={() => onOpenSection('info')}
                   tabIndex={tabIndex}
                 >
-                  Về Zestwell
+                  Về L&apos;ARTIQUE
                 </button>
               </li>
               <li>
@@ -342,7 +342,7 @@ export function SiteFooter({
 
         <div className="footer-bottom">
           <div className="footer-colophon">
-            <span>© 2026 ZESTWELL VIỆT NAM</span>
+            <span>© 2026 L&apos;ARTIQUE VIỆT NAM</span>
             <span aria-hidden="true">·</span>
             <span>MÙA NẮNG HẠ</span>
             <span aria-hidden="true">·</span>

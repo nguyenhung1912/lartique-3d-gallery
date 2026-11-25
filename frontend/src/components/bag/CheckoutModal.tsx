@@ -190,7 +190,7 @@ export function CheckoutModal({
   const handleCopyMemo = async () => {
     if (!createdOrder) return;
     try {
-      await navigator.clipboard.writeText(`ZESTWELL ${createdOrder.orderCode}`);
+      await navigator.clipboard.writeText(`LARTIQUE ${createdOrder.orderCode}`);
       setCopiedMemo(true);
       window.setTimeout(() => setCopiedMemo(false), 2000);
     } catch {
@@ -330,7 +330,7 @@ export function CheckoutModal({
                         <dt>Nội dung CK</dt>
                         <dd>
                           <span className="qr-memo-pill">
-                            ZESTWELL {createdOrder.orderCode}
+                            LARTIQUE {createdOrder.orderCode}
                           </span>
                           <button
                             type="button"
@@ -413,7 +413,7 @@ export function CheckoutModal({
                     id="checkout-email"
                     type="email"
                     className="checkout-input"
-                    placeholder="ban@zestwell.vn"
+                    placeholder="ban@lartique.vn"
                     value={customerEmail}
                     onChange={(e) => setCustomerEmail(e.target.value)}
                     required

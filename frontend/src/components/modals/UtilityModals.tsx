@@ -108,7 +108,7 @@ export function UtilityModals({
 
   const handleCopyTransferMemo = async (orderCode: string) => {
     try {
-      await navigator.clipboard.writeText(`ZESTWELL ${orderCode}`);
+      await navigator.clipboard.writeText(`LARTIQUE ${orderCode}`);
       setCopiedTransferCode(orderCode);
       window.setTimeout(() => {
         setCopiedTransferCode((prev) => (prev === orderCode ? null : prev));
@@ -426,7 +426,7 @@ export function UtilityModals({
                   <dt>Nội dung CK</dt>
                   <dd>
                     <span className="qr-memo-pill">
-                      ZESTWELL {order.orderCode}
+                      LARTIQUE {order.orderCode}
                     </span>
                     <button
                       type="button"
@@ -542,7 +542,7 @@ export function UtilityModals({
           >
             <div className="auth-slider-pane" data-testid="auth-image-slider">
               <div className="auth-slider-brand">
-                <span className="auth-slider-logo">Zestwell</span>
+                <span className="auth-slider-logo">L&apos;ARTIQUE</span>
                 <span className="auth-slider-tag">Mùa Nắng Hạ · 17 Tác Phẩm</span>
               </div>
               <ImageSlider
@@ -556,7 +556,7 @@ export function UtilityModals({
             <div className="auth-form-pane">
               <div className="modal-head" style={{ marginBottom: 12 }}>
                 <div>
-                  <div className="auth-kicker">NHÀ SƯU TẦM ZESTWELL</div>
+                  <div className="auth-kicker">NHÀ SƯU TẦM L&apos;ARTIQUE</div>
                   <h2 className="modal-heading">
                     {guestTab === 'login'
                       ? 'Chào mừng trở lại'
@@ -640,7 +640,7 @@ export function UtilityModals({
                         id="login-email"
                         type="email"
                         className="checkout-input auth-input"
-                        placeholder="ban@zestwell.vn"
+                        placeholder="ban@lartique.vn"
                         value={authEmail}
                         onChange={(e) => setAuthEmail(e.target.value)}
                         required
@@ -719,7 +719,7 @@ export function UtilityModals({
                     className="auth-form-body"
                   >
                     <p className="auth-subtitle">
-                      Trở thành thành viên Zestwell để lưu giữ tác phẩm yêu thích và nhận ưu đãi ấn bản mới.
+                      Trở thành thành viên L&apos;ARTIQUE để lưu giữ tác phẩm yêu thích và nhận ưu đãi ấn bản mới.
                     </p>
                     <div className="checkout-field">
                       <label htmlFor="reg-name" className="checkout-label-mono">
@@ -743,7 +743,7 @@ export function UtilityModals({
                         id="reg-email"
                         type="email"
                         className="checkout-input auth-input"
-                        placeholder="ban@zestwell.vn"
+                        placeholder="ban@lartique.vn"
                         value={authEmail}
                         onChange={(e) => setAuthEmail(e.target.value)}
                         required
@@ -1031,9 +1031,9 @@ export function UtilityModals({
     { title: string; paragraphs: string[] }
   > = {
     info: {
-      title: 'Zestwell — Mùa Nắng Hạ',
+      title: "L'ARTIQUE — Mùa Nắng Hạ",
       paragraphs: [
-        'Zestwell Việt Nam phát hành các ấn bản tranh in màu gouache giới hạn từ các họa sĩ độc lập trong nước. Bộ sưu tập Mùa Nắng Hạ quy tụ mười bảy bức tĩnh vật rực rỡ sắc nắng, trưng bày dọc hành lang mái vòm 3D ấm áp.',
+        "L'ARTIQUE Việt Nam phát hành các ấn bản tranh in màu gouache giới hạn từ các họa sĩ độc lập trong nước. Bộ sưu tập Mùa Nắng Hạ quy tụ mười bảy bức tĩnh vật rực rỡ sắc nắng, trưng bày dọc hành lang mái vòm 3D ấm áp.",
         'Mỗi tác phẩm đều được in giclée theo đơn đặt hàng trên giấy mỹ thuật hoặc giấy cotton không axit chuẩn lưu trữ, kiểm duyệt thủ công và giao đi toàn quốc từ xưởng của chúng tôi tại Quận 1, TP. Hồ Chí Minh.',
       ],
     },

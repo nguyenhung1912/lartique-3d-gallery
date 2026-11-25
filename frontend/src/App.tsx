@@ -252,7 +252,7 @@ function GalleryApp() {
         className={galleryFooterOpen && activeView === 'gallery' ? 'is-open' : ''}
         aria-hidden={!(galleryFooterOpen && activeView === 'gallery')}
         inert={!(galleryFooterOpen && activeView === 'gallery')}
-        aria-label="Chân trang Zestwell"
+        aria-label="Chân trang L'ARTIQUE"
       >
         <div className="gallery-footer-top-bar">
           <button

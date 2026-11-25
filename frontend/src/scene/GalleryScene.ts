@@ -140,33 +140,38 @@ function createRadialTexture(
   return tex;
 }
 
+const LABEL_CANVAS_SCALE = 2.4;
+const LABEL_LOGICAL_W = 640;
+const LABEL_LOGICAL_H = 270;
+
 function createLabelCanvas(printId: number): {
   canvas: HTMLCanvasElement;
   redraw: () => void;
 } {
   const print = PRINTS[printId];
   const canvas = document.createElement('canvas');
-  canvas.width = 640;
-  canvas.height = 260;
+  canvas.width = Math.round(LABEL_LOGICAL_W * LABEL_CANVAS_SCALE);
+  canvas.height = Math.round(LABEL_LOGICAL_H * LABEL_CANVAS_SCALE);
 
   const redraw = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.clearRect(0, 0, 640, 260);
-    ctx.fillStyle = '#1A1726';
+    ctx.setTransform(LABEL_CANVAS_SCALE, 0, 0, LABEL_CANVAS_SCALE, 0, 0);
+    ctx.clearRect(0, 0, LABEL_LOGICAL_W, LABEL_LOGICAL_H);
     ctx.textBaseline = 'alphabetic';
 
     ctx.globalAlpha = 1;
-    ctx.font = '600 50px "Be Vietnam Pro", "Newsreader", sans-serif';
-    ctx.fillText(print.artist, 30, 82);
+    ctx.fillStyle = '#120F1C';
+    ctx.font = '700 58px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(print.artist, 24, 82);
 
-    ctx.font = 'italic 500 46px "Newsreader", "Be Vietnam Pro", serif';
-    ctx.fillText(print.title, 30, 148);
+    ctx.fillStyle = '#1A1726';
+    ctx.font = '600 46px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(print.title, 24, 152);
 
-    ctx.globalAlpha = 0.85;
-    ctx.font = '600 30px "Be Vietnam Pro", sans-serif';
-    ctx.fillText(`${print.year} · BẢN IN`, 30, 212);
-    ctx.globalAlpha = 1;
+    ctx.fillStyle = '#332E47';
+    ctx.font = '600 34px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(`${print.year} · BẢN IN`, 24, 218);
   };
 
   redraw();
@@ -442,8 +447,8 @@ export class GallerySceneController {
     const frameMat = new THREE.MeshBasicMaterial({ color: 0xd3aa72 });
 
     const printGeo = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
-    const labelW = 0.92;
-    const labelH = (0.92 * 260) / 640;
+    const labelW = 1.12;
+    const labelH = (labelW * LABEL_LOGICAL_H) / LABEL_LOGICAL_W;
     const labelGeo = new THREE.PlaneGeometry(labelW, labelH);
 
     this.disposables.push(
@@ -470,6 +475,9 @@ export class GallerySceneController {
       const lTex = new THREE.CanvasTexture(canvas);
       lTex.colorSpace = THREE.SRGBColorSpace;
       lTex.anisotropy = maxAniso;
+      lTex.generateMipmaps = true;
+      lTex.minFilter = THREE.LinearMipmapLinearFilter;
+      lTex.magFilter = THREE.LinearFilter;
       this.labelTextures.push(lTex);
       this.labelRedraws.push(redraw);
 
@@ -477,6 +485,7 @@ export class GallerySceneController {
         map: lTex,
         transparent: true,
         depthWrite: false,
+        toneMapped: false,
       });
       labelMaterials.push(lMat);
       this.disposables.push(lTex, lMat);
@@ -516,7 +525,11 @@ export class GallerySceneController {
       printMesh.userData = meta;
 
       const label = new THREE.Mesh(labelGeo, labelMaterials[printId]);
-      label.position.set(-PRINT_W / 2 + 0.46, PRINT_Y - PRINT_H / 2 - 0.42, 0.02);
+      label.position.set(
+        -PRINT_W / 2 + labelW / 2 - 0.04,
+        PRINT_Y - PRINT_H / 2 - 0.44,
+        0.025,
+      );
       label.renderOrder = 3;
 
       group.add(halo, shadow, frame, printMesh, label);

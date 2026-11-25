@@ -84,17 +84,15 @@ const ImageSlider = React.forwardRef<HTMLDivElement, ImageSliderProps>(
           </div>
         )}
 
-        <div className="absolute bottom-4 left-1/2 -translate-x-1/2 flex gap-2 z-10">
+        <div className="image-slider-dots">
           {images.map((_, index) => (
             <button
               key={index}
               type="button"
               onClick={() => setCurrentIndex(index)}
               className={cn(
-                'h-2 rounded-full transition-all duration-300',
-                safeIndex === index
-                  ? 'w-5 bg-white shadow-sm'
-                  : 'w-2 bg-white/55 hover:bg-white/90',
+                'image-slider-dot',
+                safeIndex === index && 'is-active',
               )}
               aria-label={`Chuyển đến tranh số ${index + 1}`}
               aria-pressed={safeIndex === index}

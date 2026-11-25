@@ -3239,6 +3239,35 @@ section#gallery-footer.is-open {
   overflow: hidden;
 }
 
+.image-slider-dots {
+  position: absolute;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  z-index: 12;
+}
+
+.image-slider-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: width 0.25s ease, background-color 0.25s ease;
+}
+
+.image-slider-dot:hover {
+  background: rgba(255, 255, 255, 0.92);
+}
+
+.image-slider-dot.is-active {
+  width: 22px;
+  background: #ffffff;
+  box-shadow: 0 1px 6px rgba(26, 23, 38, 0.35);
+}
+
 .auth-slider-brand {
   position: absolute;
   top: 18px;

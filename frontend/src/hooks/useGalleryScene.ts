@@ -75,31 +75,43 @@ export function useGalleryScene({
       }
     };
 
-    const controller = new GallerySceneController(container, {
-      onFocusChange: (id) => {
-        callbacksRef.current.onFocusChange(id);
-      },
-      onFocusedPlaqueChange: (plaque) => {
-        setFocusedPlaque(plaque);
-      },
-      onOpenPrint: (id, rect) => {
-        callbacksRef.current.onOpenPrint(id, rect);
-      },
-      onPillChange: (nextPill) => {
-        callbacksRef.current.onPillChange(nextPill);
-      },
-      onCursorChange: (nextCursor) => {
-        callbacksRef.current.onCursorChange(nextCursor);
-      },
-      onTextureReady: () => {
-        textureLoaded = true;
-        tryStartIntro();
-      },
-      onDebugStateChange: (dbg) => {
-        debugSceneRef.current = dbg;
-      },
-    });
-    sceneRef.current = controller;
+    let controller: GallerySceneController | null = null;
+    try {
+      controller = new GallerySceneController(container, {
+        onFocusChange: (id) => {
+          callbacksRef.current.onFocusChange(id);
+        },
+        onFocusedPlaqueChange: (plaque) => {
+          setFocusedPlaque(plaque);
+        },
+        onOpenPrint: (id, rect) => {
+          callbacksRef.current.onOpenPrint(id, rect);
+        },
+        onPillChange: (nextPill) => {
+          callbacksRef.current.onPillChange(nextPill);
+        },
+        onCursorChange: (nextCursor) => {
+          callbacksRef.current.onCursorChange(nextCursor);
+        },
+        onTextureReady: () => {
+          textureLoaded = true;
+          tryStartIntro();
+        },
+        onDebugStateChange: (dbg) => {
+          debugSceneRef.current = dbg;
+        },
+      });
+      sceneRef.current = controller;
+    } catch (err) {
+      console.warn(
+        'WebGL gallery could not initialize; keeping 2D navigation & shop available:',
+        err,
+      );
+      textureLoaded = true;
+      fontsLoaded = true;
+      started = true;
+      setIntroReady(true);
+    }
 
     if (autostart) {
       tryStartIntro();
@@ -124,7 +136,7 @@ export function useGalleryScene({
 
     return () => {
       window.clearTimeout(failsafe);
-      controller.dispose();
+      controller?.dispose();
       sceneRef.current = null;
     };
   }, []);

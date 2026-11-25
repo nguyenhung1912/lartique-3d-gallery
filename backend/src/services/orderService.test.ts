@@ -9,14 +9,22 @@ after(async () => {
   await disconnectDatabase();
 });
 
-test('printService returns all 9 Vietnamese prints and can retrieve a print by ID', async () => {
+test('printService returns all 17 Vietnamese prints and supports pagination', async () => {
   const all = await printService.getAllPrints();
-  assert.equal(all.length, 9);
+  assert.equal(all.length, 17);
 
   const print0 = await printService.getPrintById(0);
   assert.equal(print0.title, 'Chanh Vàng Khăn Ca-rô');
   assert.equal(print0.artist, 'Minh Khuê');
   assert.equal(print0.price, 60);
+
+  const print9 = await printService.getPrintById(9);
+  assert.equal(print9.title, 'Quả Sung & Bình Gốm Xanh');
+  assert.equal(print9.imageUrl, '/src/assets/prints/print-9.svg');
+
+  const page3 = await printService.getAllPrints({ page: 3, limit: 6 });
+  assert.equal(page3.length, 5);
+  assert.equal(page3[0].id, 12);
 });
 
 test('currencyService correctly retrieves VND/USD/EUR exchange rates and converts amounts', async () => {

@@ -12,6 +12,8 @@ export interface PrintFilterOptions {
   artist?: string;
   minPrice?: number;
   maxPrice?: number;
+  page?: number;
+  limit?: number;
 }
 
 export class PrintService {
@@ -33,6 +35,7 @@ export class PrintService {
               year: p.year,
               price: p.price,
               description: p.description,
+              imageUrl: p.imageUrl ?? undefined,
             }))
           : [...PRINTS_DATA];
     } else {
@@ -67,6 +70,18 @@ export class PrintService {
       results = results.filter((p) => p.price <= filters.maxPrice!);
     }
 
+    if (
+      filters.page !== undefined &&
+      filters.limit !== undefined &&
+      !Number.isNaN(filters.page) &&
+      !Number.isNaN(filters.limit) &&
+      filters.page > 0 &&
+      filters.limit > 0
+    ) {
+      const start = (filters.page - 1) * filters.limit;
+      return results.slice(start, start + filters.limit);
+    }
+
     return results;
   }
 
@@ -83,6 +98,7 @@ export class PrintService {
           year: dbPrint.year,
           price: dbPrint.price,
           description: dbPrint.description,
+          imageUrl: dbPrint.imageUrl ?? undefined,
         };
       }
     }

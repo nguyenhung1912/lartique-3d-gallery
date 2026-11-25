@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="750" height="1000" viewBox="0 0 750 1000">
+  <defs>
+    <filter id="gouache-14" x="-6%" y="-6%" width="112%" height="112%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.025" numOctaves="3" seed="238" result="noise"/>
+      <feDisplacementMap in="SourceGraphic" in2="noise" scale="3.4" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+    <filter id="paper-grain-14" x="0%" y="0%" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency="0.65" numOctaves="3" seed="434" result="grain"/>
+      <feColorMatrix type="saturate" values="0" in="grain" result="mono"/>
+      <feComponentTransfer in="mono" result="soft">
+        <feFuncA type="linear" slope="0.065"/>
+      </feComponentTransfer>
+      <feBlend in="SourceGraphic" in2="soft" mode="multiply"/>
+    </filter>
+  </defs>
+  <g filter="url(#paper-grain-14)">
+    <rect width="750" height="1000" fill="#F9DF6D"/>
+    <g filter="url(#gouache-14)">
+      
+  <rect x="-10" y="675" width="770" height="335" fill="#FBF7EE"/>
+      <polygon points="-20,675 24,675 -8,1010 -52,1010" fill="#F3A2B6"/>
+      <polygon points="68,675 112,675 80,1010 36,1010" fill="#F3A2B6"/>
+      <polygon points="156,675 200,675 168,1010 124,1010" fill="#F3A2B6"/>
+      <polygon points="244,675 288,675 256,1010 212,1010" fill="#F3A2B6"/>
+      <polygon points="332,675 376,675 344,1010 300,1010" fill="#F3A2B6"/>
+      <polygon points="420,675 464,675 432,1010 388,1010" fill="#F3A2B6"/>
+      <polygon points="508,675 552,675 520,1010 476,1010" fill="#F3A2B6"/>
+      <polygon points="596,675 640,675 608,1010 564,1010" fill="#F3A2B6"/>
+      <polygon points="684,675 728,675 696,1010 652,1010" fill="#F3A2B6"/>
+      <polygon points="772,675 816,675 784,1010 740,1010" fill="#F3A2B6"/>
+      <line x1="-10" y1="675" x2="760" y2="675" stroke="#1D1B24" stroke-width="2" opacity="0.16"/>
+  <ellipse cx="375" cy="836" rx="135" ry="30" fill="#B55D74" opacity="0.26"/>
+
+  <!-- Graceful brown magnolia branches -->
+  <path d="M 375 560 C 370 430, 340 310, 225 185 M 375 560 C 385 410, 425 290, 545 190 M 375 430 C 375 310, 385 215, 375 110 M 330 330 Q 250 320 180 355 M 425 320 Q 500 315 565 345" stroke="#5A3929" stroke-width="10" fill="none" stroke-linecap="round"/>
+  <g transform="translate(265,425) rotate(-54)">
+    <path d="M 0 -46 C 22 -27.599999999999998, 22 27.599999999999998, 0 46 C -22 27.599999999999998, -22 -27.599999999999998, 0 -46 Z" fill="#36843E"/>
+    <path d="M 0 -39.1 L 0 39.1" stroke="#1E5424" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+  <g transform="translate(490,420) rotate(52)">
+    <path d="M 0 -46 C 22 -27.599999999999998, 22 27.599999999999998, 0 46 C -22 27.599999999999998, -22 -27.599999999999998, 0 -46 Z" fill="#2B7332"/>
+    <path d="M 0 -39.1 L 0 39.1" stroke="#194A1E" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- Magnolia blooms & buds -->
+  <g transform="translate(232,210) rotate(-24) scale(0.92)">
+    <ellipse cx="-38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(-38)"/>
+    <ellipse cx="38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(38)"/>
+    <ellipse cx="-18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(-14)"/>
+    <ellipse cx="18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(14)"/>
+    <ellipse cx="0" cy="-28" rx="28" ry="54" fill="#FFFDF9"/>
+    <ellipse cx="0" cy="-6" rx="14" ry="22" fill="#F4C542"/>
+  </g>
+  <g transform="translate(525,215) rotate(22) scale(0.88)">
+    <ellipse cx="-38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(-38)"/>
+    <ellipse cx="38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(38)"/>
+    <ellipse cx="-18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(-14)"/>
+    <ellipse cx="18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(14)"/>
+    <ellipse cx="0" cy="-28" rx="28" ry="54" fill="#FFFDF9"/>
+    <ellipse cx="0" cy="-6" rx="14" ry="22" fill="#F4C542"/>
+  </g>
+  <g transform="translate(375,165) rotate(4) scale(1.05)">
+    <ellipse cx="-38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(-38)"/>
+    <ellipse cx="38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(38)"/>
+    <ellipse cx="-18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(-14)"/>
+    <ellipse cx="18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(14)"/>
+    <ellipse cx="0" cy="-28" rx="28" ry="54" fill="#FFFDF9"/>
+    <ellipse cx="0" cy="-6" rx="14" ry="22" fill="#F4C542"/>
+  </g>
+  <g transform="translate(200,360) rotate(-42) scale(0.78)">
+    <ellipse cx="-38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(-38)"/>
+    <ellipse cx="38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(38)"/>
+    <ellipse cx="-18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(-14)"/>
+    <ellipse cx="18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(14)"/>
+    <ellipse cx="0" cy="-28" rx="28" ry="54" fill="#FFFDF9"/>
+    <ellipse cx="0" cy="-6" rx="14" ry="22" fill="#F4C542"/>
+  </g>
+  <g transform="translate(542,355) rotate(36) scale(0.78)">
+    <ellipse cx="-38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(-38)"/>
+    <ellipse cx="38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(38)"/>
+    <ellipse cx="-18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(-14)"/>
+    <ellipse cx="18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(14)"/>
+    <ellipse cx="0" cy="-28" rx="28" ry="54" fill="#FFFDF9"/>
+    <ellipse cx="0" cy="-6" rx="14" ry="22" fill="#F4C542"/>
+  </g>
+  <g transform="translate(355,330) rotate(-6) scale(0.95)">
+    <ellipse cx="-38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(-38)"/>
+    <ellipse cx="38" cy="-8" rx="34" ry="56" fill="#F6C1CD" transform="rotate(38)"/>
+    <ellipse cx="-18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(-14)"/>
+    <ellipse cx="18" cy="-22" rx="32" ry="58" fill="#FFF9F3" transform="rotate(14)"/>
+    <ellipse cx="0" cy="-28" rx="28" ry="54" fill="#FFFDF9"/>
+    <ellipse cx="0" cy="-6" rx="14" ry="22" fill="#F4C542"/>
+  </g>
+
+  <!-- Tall cobalt-and-white striped ceramic vase -->
+  <g transform="translate(375, 678)">
+    <clipPath id="vase14">
+      <path d="M -72 -152 L 72 -152 L 64 -70 C 110 8, 112 108, 84 166 L -84 166 C -112 108, -110 8, -64 -70 Z"/>
+    </clipPath>
+    <path d="M -72 -152 L 72 -152 L 64 -70 C 110 8, 112 108, 84 166 L -84 166 C -112 108, -110 8, -64 -70 Z" fill="#FBF7EE"/>
+    <g clip-path="url(#vase14)">
+      <rect x="-98" y="-160" width="22" height="340" fill="#1F56B8"/><rect x="-56" y="-160" width="22" height="340" fill="#1F56B8"/><rect x="-14" y="-160" width="22" height="340" fill="#1F56B8"/><rect x="28" y="-160" width="22" height="340" fill="#1F56B8"/><rect x="70" y="-160" width="22" height="340" fill="#1F56B8"/>
+      <rect x="-120" y="120" width="240" height="55" fill="#163D8D" opacity="0.16"/>
+    </g>
+    <ellipse cx="0" cy="-152" rx="72" ry="15" fill="#163E91"/>
+    <ellipse cx="0" cy="-155" rx="60" ry="9" fill="#2A65CB"/>
+  </g>
+  
+    </g>
+  </g>
+</svg>

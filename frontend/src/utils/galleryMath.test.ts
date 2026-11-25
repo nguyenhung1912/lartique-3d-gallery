@@ -84,10 +84,10 @@ test('stepWalkSlot snaps to adjacent 2pi/36 corridor slots', () => {
 });
 
 test('nearestOuterSlotAngle finds closest outer-wall copy of print index', () => {
-  // Print 0 sits at slots 0, 9, 18, 27 (angles 0, pi/2, pi, 3pi/2)
+  // With 17 prints across 36 outer slots, print 0 sits at slots 0, 17, 34
   const nearPi = nearestOuterSlotAngle(0, Math.PI + 0.05);
-  assert.equal(nearPi.slotIndex, 18);
-  assert.ok(Math.abs(nearPi.angle - Math.PI) < 1e-9);
+  assert.equal(nearPi.slotIndex, 17);
+  assert.ok(Math.abs(nearPi.angle - 17 * SLOT_STEP) < 1e-9);
 });
 
 test('interpolateFocusPose applies independent easing curves where travel leads and turn lags', () => {
@@ -106,9 +106,9 @@ test('interpolateFocusPose applies independent easing curves where travel leads 
   assert.ok(computeSmoothWalkAngle(0, 1, 0.36) > 0.6 && computeSmoothWalkAngle(0, 1, 0.36) < 0.65);
 });
 
-test('getCollectionPrintIds returns current print plus next three wrapping around 9', () => {
+test('getCollectionPrintIds returns current print plus next three wrapping around 17', () => {
   assert.deepEqual(getCollectionPrintIds(0), [0, 1, 2, 3]);
-  assert.deepEqual(getCollectionPrintIds(7), [7, 8, 0, 1]);
+  assert.deepEqual(getCollectionPrintIds(15), [15, 16, 0, 1]);
 });
 
 test('bag helpers add, merge identical variants, update quantities, remove, and total cleanly', () => {

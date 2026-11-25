@@ -16,6 +16,7 @@ async function main() {
         year: print.year,
         price: print.price,
         description: print.description,
+        imageUrl: print.imageUrl ?? null,
       },
       create: {
         id: print.id,
@@ -24,6 +25,7 @@ async function main() {
         year: print.year,
         price: print.price,
         description: print.description,
+        imageUrl: print.imageUrl ?? null,
         stock: 50,
         isActive: true,
       },

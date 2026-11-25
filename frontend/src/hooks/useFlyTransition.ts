@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { ARTWORK_SHEET_URL } from '../data/prints.js';
+import { ARTWORK_SHEET_URL, PRINTS } from '../data/prints.js';
 import { ProjectedRect } from '../scene/GalleryScene.js';
 import { getDomCropStyle } from '../utils/galleryMath.js';
 
@@ -68,6 +68,8 @@ export function useFlyTransition() {
           return;
         }
 
+        const print = PRINTS.find((p) => p.id === printId);
+        const hasStandaloneImage = Boolean(print?.imageUrl);
         const crop = getDomCropStyle(printId, destRect.width, destRect.height);
         const flyer = document.createElement('div');
         flyer.style.position = 'fixed';
@@ -77,10 +79,14 @@ export function useFlyTransition() {
         flyer.style.height = `${destRect.height}px`;
         flyer.style.zIndex = '35';
         flyer.style.pointerEvents = 'none';
-        flyer.style.backgroundImage = `url("${ARTWORK_SHEET_URL}")`;
+        flyer.style.backgroundImage = `url("${hasStandaloneImage ? print!.imageUrl : ARTWORK_SHEET_URL}")`;
         flyer.style.backgroundRepeat = 'no-repeat';
-        flyer.style.backgroundSize = crop.backgroundSize;
-        flyer.style.backgroundPosition = crop.backgroundPosition;
+        flyer.style.backgroundSize = hasStandaloneImage
+          ? 'cover'
+          : crop.backgroundSize;
+        flyer.style.backgroundPosition = hasStandaloneImage
+          ? 'center'
+          : crop.backgroundPosition;
         flyer.style.backgroundColor = '#F6EAD8';
         flyer.style.willChange = 'transform';
         document.body.appendChild(flyer);

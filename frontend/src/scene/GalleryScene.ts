@@ -570,6 +570,12 @@ export class GallerySceneController {
     this.disposables.push(baseTexture);
 
     for (let i = 0; i < PRINTS.length; i++) {
+      const print = PRINTS[i];
+      if (print.imageUrl) {
+        this.loadStandalonePrintTexture(i, print.imageUrl, maxAniso);
+        continue;
+      }
+
       const crop = getPrintCrop(i);
       const clone = baseTexture.clone();
       clone.needsUpdate = true;
@@ -590,6 +596,42 @@ export class GallerySceneController {
     this.dirty = true;
     this.requestRender();
     this.callbacks.onTextureReady();
+  }
+
+  private loadStandalonePrintTexture(
+    printIndex: number,
+    imageUrl: string,
+    maxAniso: number,
+  ) {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      if (this.isDestroyed) return;
+      const canvas = document.createElement('canvas');
+      canvas.width = 750;
+      canvas.height = 1000;
+      const ctx = canvas.getContext('2d');
+      if (!ctx) return;
+      ctx.fillStyle = '#F6EAD8';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+      const tex = new THREE.CanvasTexture(canvas);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAniso;
+      tex.needsUpdate = true;
+
+      const mat = this.printMaterials[printIndex];
+      if (mat) {
+        mat.color.setHex(0xffffff);
+        mat.map = tex;
+        mat.needsUpdate = true;
+      }
+      this.disposables.push(tex);
+      this.dirty = true;
+      this.requestRender();
+    };
+    img.src = imageUrl;
   }
 
   private loadArtworkSheet() {

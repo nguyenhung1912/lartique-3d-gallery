@@ -856,7 +856,7 @@ export function UtilityModals({
     info: {
       title: 'Zestwell — Mùa Nắng Hạ',
       paragraphs: [
-        'Zestwell Việt Nam phát hành các ấn bản tranh in màu gouache giới hạn từ các họa sĩ độc lập trong nước. Bộ sưu tập Mùa Nắng Hạ quy tụ chín bức tĩnh vật rực rỡ sắc nắng, trưng bày dọc hành lang mái vòm 3D ấm áp.',
+        'Zestwell Việt Nam phát hành các ấn bản tranh in màu gouache giới hạn từ các họa sĩ độc lập trong nước. Bộ sưu tập Mùa Nắng Hạ quy tụ mười bảy bức tĩnh vật rực rỡ sắc nắng, trưng bày dọc hành lang mái vòm 3D ấm áp.',
         'Mỗi tác phẩm đều được in giclée theo đơn đặt hàng trên giấy mỹ thuật hoặc giấy cotton không axit chuẩn lưu trữ, kiểm duyệt thủ công và giao đi toàn quốc từ xưởng của chúng tôi tại Quận 1, TP. Hồ Chí Minh.',
       ],
     },

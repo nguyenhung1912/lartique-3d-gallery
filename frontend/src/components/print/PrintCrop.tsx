@@ -11,6 +11,9 @@ interface PrintCropProps {
 
 export const PrintCrop = React.forwardRef<HTMLDivElement, PrintCropProps>(
   function PrintCrop({ printId, className = '', style, ariaLabel }, forwardedRef) {
+    const print = PRINTS.find((p) => p.id === printId) ?? PRINTS[0];
+    const hasStandaloneImage = Boolean(print.imageUrl);
+
     const localRef = useRef<HTMLDivElement | null>(null);
     const [cropCss, setCropCss] = useState<{
       backgroundSize: string;
@@ -27,6 +30,7 @@ export const PrintCrop = React.forwardRef<HTMLDivElement, PrintCropProps>(
     };
 
     useEffect(() => {
+      if (hasStandaloneImage) return;
       const el = localRef.current;
       if (!el) return;
 
@@ -46,22 +50,22 @@ export const PrintCrop = React.forwardRef<HTMLDivElement, PrintCropProps>(
         ro.disconnect();
         window.removeEventListener('resize', update);
       };
-    }, [printId]);
-
-    const print = PRINTS[printId];
+    }, [printId, hasStandaloneImage]);
 
     return (
       <div
         ref={setRefs}
         className={`print-crop ${className}`}
         role="img"
-        aria-label={ariaLabel ?? `${print.title} by ${print.artist}`}
+        aria-label={ariaLabel ?? `${print.title} — ${print.artist}`}
         style={{
-          backgroundImage: `url("${ARTWORK_SHEET_URL}")`,
+          backgroundImage: `url("${hasStandaloneImage ? print.imageUrl : ARTWORK_SHEET_URL}")`,
           backgroundRepeat: 'no-repeat',
           backgroundColor: '#F6EAD8',
-          backgroundSize: cropCss.backgroundSize,
-          backgroundPosition: cropCss.backgroundPosition,
+          backgroundSize: hasStandaloneImage ? 'cover' : cropCss.backgroundSize,
+          backgroundPosition: hasStandaloneImage
+            ? 'center'
+            : cropCss.backgroundPosition,
           ...style,
         }}
       />

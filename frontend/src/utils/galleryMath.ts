@@ -44,8 +44,10 @@ export interface PrintCropBox {
   offsetY: number;
 }
 
+const SHEET_CELL_COUNT = 9;
+
 export function getPrintCrop(printIndex: number): PrintCropBox {
-  const safeIndex = ((printIndex % PRINTS.length) + PRINTS.length) % PRINTS.length;
+  const safeIndex = ((printIndex % SHEET_CELL_COUNT) + SHEET_CELL_COUNT) % SHEET_CELL_COUNT;
   const col = safeIndex % 3;
   const row = Math.floor(safeIndex / 3);
   const [colStart, colEnd] = SHEET_COLS[col];

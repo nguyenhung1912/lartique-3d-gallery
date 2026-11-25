@@ -120,6 +120,94 @@ export const PRINTS_DATA: PrintItem[] = [
       'Những bông cúc trắng trong chiếc bình cao kẻ sọc nổi bật trên nền hồng phấn dịu nhẹ' +
       DESCRIPTION_SUFFIX,
   },
+  {
+    id: 9,
+    title: 'Quả Sung & Bình Gốm Xanh',
+    artist: 'Thu Hà',
+    year: 2024,
+    price: 60,
+    description:
+      'Những trái sung tím cắt đôi khoe ruột hồng ngọc trên đĩa sọc xanh bên bình gốm kẻ dọc và khăn ca-rô vàng nắng' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-9.svg',
+  },
+  {
+    id: 10,
+    title: 'Đào Chín Trên Đĩa Sọc',
+    artist: 'Quốc Bảo',
+    year: 2024,
+    price: 60,
+    description:
+      'Bát gốm xanh đầy ắp những quả đào chín ửng hồng trên nền khăn sọc đỏ kem và bầu trời xanh mát' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-10.svg',
+  },
+  {
+    id: 11,
+    title: 'Hoa Hướng Dương Nắng Trưa',
+    artist: 'Phương Anh',
+    year: 2024,
+    price: 65,
+    description:
+      'Năm đóa hướng dương vàng rực cắm trong bình gốm sọc xanh coban trên khăn trải bàn ca-rô và nền hồng phấn' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-11.svg',
+  },
+  {
+    id: 12,
+    title: 'Dưa Hấu Mát Lành',
+    artist: 'Đức Minh',
+    year: 2023,
+    price: 55,
+    description:
+      'Hai miếng dưa hấu đỏ mọng trên đĩa viền xanh bên chiếc ly sọc coban nổi bật trên nền vàng bơ ấm áp' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-12.svg',
+  },
+  {
+    id: 13,
+    title: 'Lựu Đỏ & Khăn Ca-rô',
+    artist: 'Mỹ Linh',
+    year: 2024,
+    price: 65,
+    description:
+      'Những trái lựu đỏ thắm và nửa quả tách hạt óng ánh trong âu gốm trắng nổi bật trên nền xanh thẫm' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-13.svg',
+  },
+  {
+    id: 14,
+    title: 'Bình Hoa Mộc Lan Sớm',
+    artist: 'Tuấn Kiệt',
+    year: 2023,
+    price: 60,
+    description:
+      'Cành hoa mộc lan trắng phớt hồng tinh khôi trong chiếc bình sọc xanh trên mặt bàn kẻ sọc hồng phấn' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-14.svg',
+  },
+  {
+    id: 15,
+    title: 'Xoài Chín Vàng & Tách Trà',
+    artist: 'Hải Yến',
+    year: 2024,
+    price: 55,
+    description:
+      'Những trái xoài chín vàng ươm cắt ô vuông đặt cạnh tách trà sứ họa tiết xanh trên khăn ca-rô' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-15.svg',
+  },
+  {
+    id: 16,
+    title: 'Chậu Quýt Bên Cửa Sổ',
+    artist: 'Trung Hiếu',
+    year: 2024,
+    price: 65,
+    description:
+      'Chậu cây quýt sai trĩu quả cam rực rỡ đặt trên bàn khăn ca-rô xanh cạnh ô cửa mở đón nắng trời hạ' +
+      DESCRIPTION_SUFFIX,
+    imageUrl: '/src/assets/prints/print-16.svg',
+  },
 ];
 
 export const PAPER_OPTIONS = [

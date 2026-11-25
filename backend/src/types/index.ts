@@ -13,6 +13,7 @@ export interface PrintItem {
   year: number;
   price: number;
   description: string;
+  imageUrl?: string | null;
 }
 
 export interface FrameOption {

@@ -9,13 +9,15 @@ export class PrintController {
     next: NextFunction,
   ): Promise<void> => {
     try {
-      const { search, artist, minPrice, maxPrice } = req.query;
+      const { search, artist, minPrice, maxPrice, page, limit } = req.query;
 
       const filters = {
         search: search ? String(search) : undefined,
         artist: artist ? String(artist) : undefined,
         minPrice: minPrice ? Number(minPrice) : undefined,
         maxPrice: maxPrice ? Number(maxPrice) : undefined,
+        page: page ? Number(page) : undefined,
+        limit: limit ? Number(limit) : undefined,
       };
 
       const prints = await printService.getAllPrints(filters);

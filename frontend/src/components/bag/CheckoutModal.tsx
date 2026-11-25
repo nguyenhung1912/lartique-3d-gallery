@@ -88,6 +88,7 @@ export function CheckoutModal({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [copiedMemo, setCopiedMemo] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
@@ -181,6 +182,17 @@ export function CheckoutModal({
       await navigator.clipboard.writeText(createdOrder.orderCode);
       setCopiedCode(true);
       window.setTimeout(() => setCopiedCode(false), 2000);
+    } catch {
+      // Ignore clipboard failures in restricted contexts
+    }
+  };
+
+  const handleCopyMemo = async () => {
+    if (!createdOrder) return;
+    try {
+      await navigator.clipboard.writeText(`ZESTWELL ${createdOrder.orderCode}`);
+      setCopiedMemo(true);
+      window.setTimeout(() => setCopiedMemo(false), 2000);
     } catch {
       // Ignore clipboard failures in restricted contexts
     }
@@ -299,16 +311,37 @@ export function CheckoutModal({
                     <div className="checkout-label-mono">
                       QUÉT MÃ VIETQR CHUYỂN KHOẢN
                     </div>
-                    <p className="checkout-meta-text">
-                      Người nhận: <strong>Võ Thị Thanh Tuyền</strong> ·{' '}
-                      <strong>0961811634</strong>
-                      <br />
-                      Nội dung CK:{' '}
-                      <strong>ZESTWELL {createdOrder.orderCode}</strong>
-                      <br />
-                      Số tiền cần chuyển:{' '}
-                      <strong>{formatEstimatedVnd(createdOrder.totalUsd)}</strong>
-                    </p>
+                    <dl className="qr-transfer-details">
+                      <div className="qr-transfer-row">
+                        <dt>Người nhận</dt>
+                        <dd>Võ Thị Thanh Tuyền</dd>
+                      </div>
+                      <div className="qr-transfer-row">
+                        <dt>Số tài khoản</dt>
+                        <dd className="qr-mono-val">0961811634</dd>
+                      </div>
+                      <div className="qr-transfer-row">
+                        <dt>Số tiền</dt>
+                        <dd className="qr-amount-val">
+                          {formatEstimatedVnd(createdOrder.totalUsd)}
+                        </dd>
+                      </div>
+                      <div className="qr-transfer-row is-memo">
+                        <dt>Nội dung CK</dt>
+                        <dd>
+                          <span className="qr-memo-pill">
+                            ZESTWELL {createdOrder.orderCode}
+                          </span>
+                          <button
+                            type="button"
+                            className="qr-copy-btn"
+                            onClick={handleCopyMemo}
+                          >
+                            {copiedMemo ? 'Đã chép' : 'Chép'}
+                          </button>
+                        </dd>
+                      </div>
+                    </dl>
                     <button
                       type="button"
                       className="drawer-checkout-btn"

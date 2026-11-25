@@ -102,6 +102,21 @@ export function UtilityModals({
   const [confirmingOrderCode, setConfirmingOrderCode] = useState<string | null>(
     null,
   );
+  const [copiedTransferCode, setCopiedTransferCode] = useState<string | null>(
+    null,
+  );
+
+  const handleCopyTransferMemo = async (orderCode: string) => {
+    try {
+      await navigator.clipboard.writeText(`ZESTWELL ${orderCode}`);
+      setCopiedTransferCode(orderCode);
+      window.setTimeout(() => {
+        setCopiedTransferCode((prev) => (prev === orderCode ? null : prev));
+      }, 2000);
+    } catch {
+      // Ignore clipboard failures
+    }
+  };
 
   const loadMyOrders = useCallback(async () => {
     setMyOrdersError(null);
@@ -258,8 +273,8 @@ export function UtilityModals({
     >
       <div className="order-detail-header">
         <div>
-          <div className="checkout-label-mono">MÃ ĐƠN</div>
-          <div className="checkout-order-code" style={{ fontSize: 17 }}>
+          <div className="checkout-label-mono">MÃ ĐƠN HÀNG</div>
+          <div className="checkout-order-code" style={{ fontSize: 18 }}>
             {order.orderCode}
           </div>
         </div>
@@ -277,45 +292,101 @@ export function UtilityModals({
         </div>
       </div>
 
-      <div className="checkout-meta-text" style={{ marginTop: 8 }}>
-        <strong>{order.customerName}</strong> · {order.customerPhone} ·{' '}
-        {order.customerEmail}
-        <br />
-        {order.shippingAddress}
-        <br />
-        {PAYMENT_METHOD_LABELS[order.paymentMethod]}
+      <div className="order-info-section">
+        <div className="order-section-caption">Thông tin giao nhận</div>
+        <dl className="order-info-list">
+          <div className="order-info-row">
+            <dt>Người nhận</dt>
+            <dd>
+              <strong>{order.customerName}</strong>
+            </dd>
+          </div>
+          <div className="order-info-row">
+            <dt>Điện thoại</dt>
+            <dd>{order.customerPhone}</dd>
+          </div>
+          <div className="order-info-row">
+            <dt>Email</dt>
+            <dd>{order.customerEmail}</dd>
+          </div>
+          <div className="order-info-row">
+            <dt>Địa chỉ</dt>
+            <dd>{order.shippingAddress}</dd>
+          </div>
+          <div className="order-info-row">
+            <dt>Thanh toán</dt>
+            <dd>{PAYMENT_METHOD_LABELS[order.paymentMethod]}</dd>
+          </div>
+          {order.note && (
+            <div className="order-info-row">
+              <dt>Ghi chú</dt>
+              <dd>{order.note}</dd>
+            </div>
+          )}
+        </dl>
       </div>
 
-      <div className="checkout-items-list" style={{ marginTop: 10 }}>
-        {order.items.map((item) => {
-          const frameLabel =
-            FRAME_OPTIONS.find((f) => f.id === item.frame)?.label ?? item.frame;
-          return (
-            <div key={item.id} className="checkout-summary-item">
-              <PrintCrop
-                printId={item.printId}
-                style={{ width: 38, aspectRatio: '3 / 4', flexShrink: 0 }}
-              />
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div className="drawer-item-title">{item.title}</div>
-                <div className="drawer-item-artist">
-                  {item.size} · {frameLabel} · SL: {item.quantity}
+      <div className="order-info-section">
+        <div className="order-section-caption">
+          Tác phẩm đã đặt ({order.items.reduce((s, i) => s + i.quantity, 0)})
+        </div>
+        <div className="checkout-items-list" style={{ marginTop: 6 }}>
+          {order.items.map((item) => {
+            const frameLabel =
+              FRAME_OPTIONS.find((f) => f.id === item.frame)?.label ??
+              item.frame;
+            return (
+              <div key={item.id} className="checkout-summary-item">
+                <PrintCrop
+                  printId={item.printId}
+                  style={{
+                    width: 42,
+                    aspectRatio: '3 / 4',
+                    flexShrink: 0,
+                    borderRadius: 4,
+                  }}
+                />
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <div className="drawer-item-title">{item.title}</div>
+                  <div className="order-item-spec">
+                    {item.size} · {frameLabel} · SL: {item.quantity}
+                  </div>
+                </div>
+                <div className="drawer-subtotal-val" style={{ fontSize: 13 }}>
+                  {formatMoney(
+                    item.lineTotalUsd,
+                    order.currency,
+                    true,
+                    currencies,
+                  )}
                 </div>
               </div>
-              <div className="drawer-subtotal-val" style={{ fontSize: 12 }}>
-                {formatMoney(
-                  item.lineTotalUsd,
-                  order.currency,
-                  true,
-                  currencies,
-                )}
-              </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </div>
       </div>
 
-      <div className="checkout-totals" style={{ marginTop: 8 }}>
+      <div className="checkout-totals" style={{ marginTop: 10 }}>
+        <div className="checkout-total-row">
+          <span>Tạm tính</span>
+          <span className="drawer-subtotal-val">
+            {formatMoney(order.subtotalUsd, order.currency, true, currencies)}
+          </span>
+        </div>
+        <div className="checkout-total-row">
+          <span>Phí vận chuyển</span>
+          <span className="drawer-subtotal-val">
+            {order.shippingUsd === 0
+              ? 'Miễn phí'
+              : formatMoney(order.shippingUsd, order.currency, true, currencies)}
+          </span>
+        </div>
+        <div className="checkout-total-row">
+          <span>Thuế VAT (8%)</span>
+          <span className="drawer-subtotal-val">
+            {formatMoney(order.taxUsd, order.currency, true, currencies)}
+          </span>
+        </div>
         <div className="checkout-total-row is-grand">
           <span>Tổng cộng</span>
           <span className="drawer-subtotal-val">
@@ -326,21 +397,49 @@ export function UtilityModals({
 
       {order.paymentMethod === 'VIETQR' &&
         order.paymentStatus === 'PENDING' && (
-          <div className="order-qr-box" style={{ marginTop: 12 }}>
+          <div className="order-qr-box" style={{ marginTop: 14 }}>
             <img
               src={buildVietQrUrl(order.orderCode, order.totalUsd)}
               alt={`VietQR ${order.orderCode}`}
               className="order-qr-img"
             />
             <div className="order-qr-info">
-              <div className="checkout-label-mono">CHỜ CHUYỂN KHOẢN VIETQR</div>
-              <p className="checkout-meta-text">
-                Người nhận: <strong>Võ Thị Thanh Tuyền</strong> ·{' '}
-                <strong>0961811634</strong>
-                <br />
-                {formatEstimatedVnd(order.totalUsd)} · Nội dung:{' '}
-                <strong>ZESTWELL {order.orderCode}</strong>
-              </p>
+              <div className="checkout-label-mono">
+                THÔNG TIN CHUYỂN KHOẢN VIETQR
+              </div>
+              <dl className="qr-transfer-details">
+                <div className="qr-transfer-row">
+                  <dt>Người nhận</dt>
+                  <dd>Võ Thị Thanh Tuyền</dd>
+                </div>
+                <div className="qr-transfer-row">
+                  <dt>Số tài khoản</dt>
+                  <dd className="qr-mono-val">0961811634</dd>
+                </div>
+                <div className="qr-transfer-row">
+                  <dt>Số tiền</dt>
+                  <dd className="qr-amount-val">
+                    {formatEstimatedVnd(order.totalUsd)}
+                  </dd>
+                </div>
+                <div className="qr-transfer-row is-memo">
+                  <dt>Nội dung CK</dt>
+                  <dd>
+                    <span className="qr-memo-pill">
+                      ZESTWELL {order.orderCode}
+                    </span>
+                    <button
+                      type="button"
+                      className="qr-copy-btn"
+                      onClick={() => handleCopyTransferMemo(order.orderCode)}
+                    >
+                      {copiedTransferCode === order.orderCode
+                        ? 'Đã chép'
+                        : 'Chép'}
+                    </button>
+                  </dd>
+                </div>
+              </dl>
               <button
                 type="button"
                 className="drawer-checkout-btn"

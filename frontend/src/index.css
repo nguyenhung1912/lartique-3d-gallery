@@ -1293,7 +1293,13 @@ aside.drawer.is-open {
   padding: 24px;
   max-height: calc(100vh - 110px);
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   box-shadow: 0 20px 60px rgba(58, 53, 80, 0.14);
+}
+
+.modal-card::-webkit-scrollbar {
+  display: none;
 }
 
 .modal-head {
@@ -3314,13 +3320,20 @@ section#gallery-footer.is-open {
   overflow-y: auto;
   overscroll-behavior: contain;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
   display: flex;
   flex-direction: column;
 }
 
+.auth-form-pane::-webkit-scrollbar,
+.auth-split-modal::-webkit-scrollbar {
+  display: none;
+}
+
 .auth-form-pane .order-qr-box {
   flex-direction: column;
-  text-align: center;
+  text-align: left;
   padding: 16px;
   gap: 14px;
 }
@@ -3331,7 +3344,159 @@ section#gallery-footer.is-open {
 
 .auth-form-pane .order-qr-info {
   width: 100%;
+  align-items: stretch;
+}
+
+/* Structured Order Info & VietQR Transfer Table */
+.order-detail-card {
+  border-radius: 12px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.order-info-section {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--ink-15);
+}
+
+.order-section-caption {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+  margin-bottom: 8px;
+}
+
+.order-info-list {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.order-info-row {
+  display: grid;
+  grid-template-columns: 92px minmax(0, 1fr);
+  gap: 10px;
+  align-items: baseline;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.order-info-row dt {
+  color: var(--ink-60);
+  font-weight: 500;
+}
+
+.order-info-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 500;
+  word-break: break-word;
+}
+
+.order-item-spec {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--ink-60);
+  line-height: 1.4;
+}
+
+.qr-transfer-details {
+  margin: 4px 0 6px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  border: 1px solid var(--ink-15);
+  background: #fffcf5;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
+}
+
+.qr-transfer-row {
+  display: flex;
   align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.qr-transfer-row dt {
+  color: var(--ink-60);
+  font-weight: 500;
+  flex-shrink: 0;
+}
+
+.qr-transfer-row dd {
+  margin: 0;
+  color: var(--ink);
+  font-weight: 600;
+  text-align: right;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.qr-mono-val {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.03em;
+}
+
+.qr-amount-val {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #120f1c;
+  font-variant-numeric: tabular-nums;
+}
+
+.qr-transfer-row.is-memo {
+  padding-top: 8px;
+  border-top: 1px dashed var(--ink-15);
+}
+
+.qr-memo-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 6px;
+  background: var(--chip-on);
+  border: 1px solid var(--ink-35);
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  letter-spacing: 0.02em;
+}
+
+.qr-copy-btn {
+  padding: 3px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--ink-35);
+  background: #ffffff;
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.qr-copy-btn:hover {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--wall);
 }
 
 .auth-kicker {
@@ -3421,6 +3586,8 @@ section#gallery-footer.is-open {
     max-height: calc(100vh - 32px);
     overflow-y: auto;
     overscroll-behavior: contain;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
 
   .auth-slider-pane {

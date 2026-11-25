@@ -3224,21 +3224,23 @@ section#gallery-footer.is-open {
 
 .auth-split-modal {
   width: 100%;
-  max-width: 880px;
-  min-height: 540px;
+  max-width: 900px;
+  height: min(640px, calc(100vh - 48px));
   max-height: calc(100vh - 48px);
   background: var(--page);
   border: 1px solid var(--ink-35);
   border-radius: 20px;
   overflow: hidden;
   display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1.05fr);
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  grid-template-rows: minmax(0, 1fr);
   box-shadow: 0 26px 70px rgba(26, 23, 38, 0.24);
 }
 
 .auth-slider-pane {
   position: relative;
-  min-height: 540px;
+  min-height: 0;
+  height: 100%;
   background: #F6EAD8;
   border-right: 1px solid var(--ink-15);
   overflow: hidden;
@@ -3307,9 +3309,29 @@ section#gallery-footer.is-open {
 
 .auth-form-pane {
   padding: 28px 30px;
+  min-height: 0;
+  height: 100%;
   overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
   display: flex;
   flex-direction: column;
+}
+
+.auth-form-pane .order-qr-box {
+  flex-direction: column;
+  text-align: center;
+  padding: 16px;
+  gap: 14px;
+}
+
+.auth-form-pane .order-qr-img {
+  width: 224px;
+}
+
+.auth-form-pane .order-qr-info {
+  width: 100%;
+  align-items: center;
 }
 
 .auth-kicker {
@@ -3392,20 +3414,27 @@ section#gallery-footer.is-open {
 
 @media (max-width: 780px) {
   .auth-split-modal {
-    grid-template-columns: 1fr;
+    display: flex;
+    flex-direction: column;
+    height: auto;
     max-width: 480px;
-    min-height: 0;
+    max-height: calc(100vh - 32px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
 
   .auth-slider-pane {
     min-height: 200px;
-    height: 210px;
+    height: 200px;
+    flex-shrink: 0;
     border-right: none;
     border-bottom: 1px solid var(--ink-15);
   }
 
   .auth-form-pane {
     padding: 20px;
+    height: auto;
+    overflow-y: visible;
   }
 
   .nav-cat-dropdown {

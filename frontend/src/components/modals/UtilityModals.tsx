@@ -335,6 +335,9 @@ export function UtilityModals({
             <div className="order-qr-info">
               <div className="checkout-label-mono">CHỜ CHUYỂN KHOẢN VIETQR</div>
               <p className="checkout-meta-text">
+                Người nhận: <strong>Võ Thị Thanh Tuyền</strong> ·{' '}
+                <strong>0961811634</strong>
+                <br />
                 {formatEstimatedVnd(order.totalUsd)} · Nội dung:{' '}
                 <strong>ZESTWELL {order.orderCode}</strong>
               </p>
@@ -346,7 +349,7 @@ export function UtilityModals({
               >
                 {confirmingOrderCode === order.orderCode
                   ? 'ĐANG XÁC NHẬN…'
-                  : 'XÁC NHẬN THANH TOÁN (SANDBOX)'}
+                  : 'XÁC NHẬN ĐÃ CHUYỂN KHOẢN'}
               </button>
             </div>
           </div>

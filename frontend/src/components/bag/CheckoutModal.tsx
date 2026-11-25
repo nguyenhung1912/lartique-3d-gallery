@@ -41,11 +41,10 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   VIETQR: 'Chuyển khoản ngân hàng (VietQR)',
 };
 
-export function buildVietQrUrl(orderCode: string, totalUsd: number): string {
-  const amountVnd = Math.round(totalUsd * USD_TO_VND_ESTIMATE);
-  const addInfo = encodeURIComponent(`ZESTWELL ${orderCode}`);
-  const accountName = encodeURIComponent('ZESTWELL ART STUDIO');
-  return `https://img.vietqr.io/image/MB-0000123456789-compact2.png?amount=${amountVnd}&addInfo=${addInfo}&accountName=${accountName}`;
+export const VIETQR_PAYMENT_IMAGE_URL = '/src/assets/vietqr-payment.jpg';
+
+export function buildVietQrUrl(_orderCode?: string, _totalUsd?: number): string {
+  return VIETQR_PAYMENT_IMAGE_URL;
 }
 
 export function formatEstimatedVnd(totalUsd: number): string {
@@ -293,18 +292,21 @@ export function CheckoutModal({
                       createdOrder.orderCode,
                       createdOrder.totalUsd,
                     )}
-                    alt={`Mã VietQR cho đơn hàng ${createdOrder.orderCode}`}
+                    alt={`Mã VietQR chuyển khoản đơn hàng ${createdOrder.orderCode}`}
                     className="order-qr-img"
                   />
                   <div className="order-qr-info">
                     <div className="checkout-label-mono">
-                      QUÉT MÃ VIETQR (SANDBOX DEMO)
+                      QUÉT MÃ VIETQR CHUYỂN KHOẢN
                     </div>
                     <p className="checkout-meta-text">
+                      Người nhận: <strong>Võ Thị Thanh Tuyền</strong> ·{' '}
+                      <strong>0961811634</strong>
+                      <br />
                       Nội dung CK:{' '}
                       <strong>ZESTWELL {createdOrder.orderCode}</strong>
                       <br />
-                      Số tiền quy đổi:{' '}
+                      Số tiền cần chuyển:{' '}
                       <strong>{formatEstimatedVnd(createdOrder.totalUsd)}</strong>
                     </p>
                     <button
@@ -316,7 +318,7 @@ export function CheckoutModal({
                     >
                       {confirmingPay
                         ? 'ĐANG XÁC NHẬN…'
-                        : 'XÁC NHẬN ĐÃ CHUYỂN KHOẢN (SANDBOX)'}
+                        : 'XÁC NHẬN ĐÃ CHUYỂN KHOẢN'}
                     </button>
                   </div>
                 </div>
@@ -443,7 +445,7 @@ export function CheckoutModal({
                     {
                       id: 'VIETQR' as const,
                       title: 'Chuyển khoản ngân hàng (VietQR)',
-                      desc: 'Tạo mã QR động kèm mã đơn hàng & xác nhận thanh toán nhanh.',
+                      desc: 'Quét mã VietQR / VNPAY nhanh chóng kèm nội dung chuyển khoản theo mã đơn hàng.',
                     },
                     {
                       id: 'COD' as const,

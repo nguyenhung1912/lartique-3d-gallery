@@ -34,6 +34,7 @@ export function useGalleryScene({
   const sceneRef = useRef<GallerySceneController | null>(null);
 
   const [introReady, setIntroReady] = useState(false);
+  const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [focusedPlaque, setFocusedPlaque] =
     useState<FocusedPlaqueState | null>(null);
   const debugSceneRef = useRef<SceneDebugState>({
@@ -97,16 +98,21 @@ export function useGalleryScene({
           textureLoaded = true;
           tryStartIntro();
         },
+        onContextLostChange: (lost) => {
+          setWebglUnavailable(lost);
+        },
         onDebugStateChange: (dbg) => {
           debugSceneRef.current = dbg;
         },
       });
       sceneRef.current = controller;
+      setWebglUnavailable(false);
     } catch (err) {
       console.warn(
         'WebGL gallery could not initialize; keeping 2D navigation & shop available:',
         err,
       );
+      setWebglUnavailable(true);
       textureLoaded = true;
       fontsLoaded = true;
       started = true;
@@ -191,6 +197,7 @@ export function useGalleryScene({
     galleryContainerRef,
     sceneRef,
     introReady,
+    webglUnavailable,
     focusedPlaque,
     debugScene: debugSceneRef.current,
     step: (dir: 1 | -1) => sceneRef.current?.step(dir),

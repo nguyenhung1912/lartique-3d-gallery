@@ -2381,19 +2381,24 @@ footer.site-footer {
 
 .order-qr-box {
   margin-top: 16px;
-  padding: 14px;
+  padding: 20px;
   border: 1px solid var(--ink-35);
+  border-radius: 12px;
   background: #ffffff;
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 22px;
 }
 
 .order-qr-img {
-  width: 148px;
-  height: 148px;
+  width: 248px;
+  max-width: 100%;
+  height: auto;
   object-fit: contain;
   border: 1px solid var(--ink-15);
+  border-radius: 12px;
+  background: #ffffff;
+  box-shadow: 0 6px 20px rgba(26, 23, 38, 0.08);
   flex-shrink: 0;
 }
 
@@ -3408,4 +3413,66 @@ section#gallery-footer.is-open {
     right: 0;
     width: min(280px, calc(100vw - 24px));
   }
+}
+
+/* ======================== WEBGL FALLBACK OVERLAY ======================== */
+.webgl-fallback-overlay {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+  z-index: 6;
+}
+
+.webgl-fallback-card {
+  pointer-events: auto;
+  max-width: 460px;
+  width: 100%;
+  padding: 26px 28px;
+  border-radius: 16px;
+  border: 1px solid var(--ink-35);
+  background: rgba(255, 249, 239, 0.94);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 18px 46px rgba(26, 23, 38, 0.12);
+  text-align: center;
+}
+
+.webgl-fallback-kicker {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--ink-60);
+}
+
+.webgl-fallback-title {
+  margin: 8px 0 10px;
+  font-family: var(--font-cond);
+  font-size: 26px;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--ink);
+  line-height: 1.15;
+}
+
+.webgl-fallback-desc {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--ink-60);
+}
+
+.webgl-fallback-actions {
+  margin-top: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }

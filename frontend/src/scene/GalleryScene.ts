@@ -64,6 +64,7 @@ export interface GallerySceneCallbacks {
   onPillChange: (pill: PillState) => void;
   onCursorChange: (cursor: 'grab' | 'grabbing' | 'pointer') => void;
   onTextureReady: () => void;
+  onContextLostChange?: (lost: boolean) => void;
   onDebugStateChange?: (state: {
     mode: string;
     theta: number;
@@ -73,15 +74,11 @@ export interface GallerySceneCallbacks {
 
 type SceneMode = 'intro' | 'walk' | 'glideToFocus' | 'focused' | 'glideToWalk';
 
-function detectSoftwareGl(): boolean {
+function isSoftwareRenderer(gl: WebGLRenderingContext | WebGL2RenderingContext): boolean {
   try {
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2') || canvas.getContext('webgl');
-    if (!gl) return true;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) ?? '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
     return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
   } catch {
     return false;
@@ -110,18 +107,18 @@ function createVerticalGradientTexture(
 
 function createFloorTexture(maxAnisotropy: number): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
+  canvas.width = 512;
+  canvas.height = 512;
   const ctx = canvas.getContext('2d')!;
-  const innerRadius = (512 * ROOM_RIN) / ROOM_R;
+  const innerRadius = (256 * ROOM_RIN) / ROOM_R;
   ctx.fillStyle = '#EDD6B0';
-  ctx.fillRect(0, 0, 1024, 1024);
-  const grad = ctx.createRadialGradient(512, 512, innerRadius, 512, 512, 512);
+  ctx.fillRect(0, 0, 512, 512);
+  const grad = ctx.createRadialGradient(256, 256, innerRadius, 256, 256, 256);
   grad.addColorStop(0, '#EDD6B0');
   grad.addColorStop(0.55, '#F3E1C3');
   grad.addColorStop(1, '#EFDAB8');
   ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 1024, 1024);
+  ctx.fillRect(0, 0, 512, 512);
   const tex = new THREE.CanvasTexture(canvas);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = maxAnisotropy;
@@ -148,8 +145,8 @@ function createRadialTexture(
   return tex;
 }
 
-const LABEL_CANVAS_W = 2048;
-const LABEL_CANVAS_H = 512;
+const LABEL_CANVAS_W = 1024;
+const LABEL_CANVAS_H = 256;
 
 function createLabelCanvas(printId: number): {
   canvas: HTMLCanvasElement;
@@ -169,16 +166,16 @@ function createLabelCanvas(printId: number): {
 
     ctx.globalAlpha = 1;
     ctx.fillStyle = '#0D0B14';
-    ctx.font = '700 132px "Be Vietnam Pro", -apple-system, sans-serif';
-    ctx.fillText(print.artist, 40, 160);
+    ctx.font = '700 66px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(print.artist, 20, 80);
 
     ctx.fillStyle = '#181524';
-    ctx.font = '600 108px "Be Vietnam Pro", -apple-system, sans-serif';
-    ctx.fillText(print.title, 40, 304);
+    ctx.font = '600 54px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(print.title, 20, 152);
 
     ctx.fillStyle = '#332E47';
-    ctx.font = '600 76px "Be Vietnam Pro", -apple-system, sans-serif';
-    ctx.fillText(`${print.year} · BẢN IN`, 40, 424);
+    ctx.font = '600 38px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(`${print.year} · BẢN IN`, 20, 212);
   };
 
   redraw();
@@ -285,7 +282,6 @@ export class GallerySceneController {
   constructor(container: HTMLElement, callbacks: GallerySceneCallbacks) {
     this.container = container;
     this.callbacks = callbacks;
-    this.isSoftwareGl = detectSoftwareGl();
 
     this.smallScreenMql = window.matchMedia(SMALL_SCREEN_QUERY);
     this.reducedMotionMql = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -294,12 +290,15 @@ export class GallerySceneController {
     const width = window.innerWidth || 1440;
     const height = window.innerHeight || 900;
 
+    // Create a single WebGLRenderer directly (never create & lose a probe context,
+    // which causes Edge/Chrome to block WebGL for the domain after a few reloads)
     this.renderer = new THREE.WebGLRenderer({
-      antialias: !this.isSoftwareGl,
-      powerPreference: 'high-performance',
+      antialias: true,
+      powerPreference: 'default',
     });
+    this.isSoftwareGl = isSoftwareRenderer(this.renderer.getContext());
     this.renderer.setPixelRatio(
-      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2),
+      this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5),
     );
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -564,10 +563,12 @@ export class GallerySceneController {
   }
 
   private applySheetTexture(baseTexture: THREE.Texture) {
-    const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
-    baseTexture.colorSpace = THREE.SRGBColorSpace;
-    baseTexture.anisotropy = maxAniso;
-    this.disposables.push(baseTexture);
+    const maxAniso = Math.min(4, this.renderer.capabilities.getMaxAnisotropy());
+    const sourceImage = baseTexture.image as
+      | HTMLImageElement
+      | HTMLCanvasElement
+      | ImageBitmap
+      | undefined;
 
     for (let i = 0; i < PRINTS.length; i++) {
       const print = PRINTS[i];
@@ -577,21 +578,57 @@ export class GallerySceneController {
       }
 
       const crop = getPrintCrop(i);
-      const clone = baseTexture.clone();
-      clone.needsUpdate = true;
-      clone.colorSpace = THREE.SRGBColorSpace;
-      clone.anisotropy = maxAniso;
-      clone.wrapS = THREE.ClampToEdgeWrapping;
-      clone.wrapT = THREE.ClampToEdgeWrapping;
-      clone.repeat.set(crop.repeatX, crop.repeatY);
-      clone.offset.set(crop.offsetX, crop.offsetY);
+      let tileTex: THREE.Texture;
+
+      // Crop each sprite-sheet artwork into a compact 512x682 tile canvas
+      // instead of uploading 9 duplicate 1744x2336 textures (~12MB vs ~144MB VRAM!)
+      if (sourceImage) {
+        const tileCanvas = document.createElement('canvas');
+        tileCanvas.width = 512;
+        tileCanvas.height = 682;
+        const ctx = tileCanvas.getContext('2d');
+        if (ctx) {
+          ctx.fillStyle = '#F6EAD8';
+          ctx.fillRect(0, 0, tileCanvas.width, tileCanvas.height);
+          ctx.drawImage(
+            sourceImage,
+            crop.x,
+            crop.y,
+            crop.w,
+            crop.h,
+            0,
+            0,
+            tileCanvas.width,
+            tileCanvas.height,
+          );
+          tileTex = new THREE.CanvasTexture(tileCanvas);
+        } else {
+          tileTex = baseTexture.clone();
+          tileTex.repeat.set(crop.repeatX, crop.repeatY);
+          tileTex.offset.set(crop.offsetX, crop.offsetY);
+          tileTex.needsUpdate = true;
+        }
+      } else {
+        tileTex = baseTexture.clone();
+        tileTex.repeat.set(crop.repeatX, crop.repeatY);
+        tileTex.offset.set(crop.offsetX, crop.offsetY);
+        tileTex.needsUpdate = true;
+      }
+
+      tileTex.colorSpace = THREE.SRGBColorSpace;
+      tileTex.anisotropy = maxAniso;
+      tileTex.wrapS = THREE.ClampToEdgeWrapping;
+      tileTex.wrapT = THREE.ClampToEdgeWrapping;
 
       const mat = this.printMaterials[i];
       mat.color.setHex(0xffffff);
-      mat.map = clone;
+      mat.map = tileTex;
       mat.needsUpdate = true;
-      this.disposables.push(clone);
+      this.disposables.push(tileTex);
     }
+
+    // Release the full 1744x2336 source texture once all 9 compact tiles are extracted
+    baseTexture.dispose();
 
     this.dirty = true;
     this.requestRender();
@@ -608,8 +645,8 @@ export class GallerySceneController {
     img.onload = () => {
       if (this.isDestroyed) return;
       const canvas = document.createElement('canvas');
-      canvas.width = 750;
-      canvas.height = 1000;
+      canvas.width = 540;
+      canvas.height = 720;
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
       ctx.fillStyle = '#F6EAD8';
@@ -1117,9 +1154,11 @@ export class GallerySceneController {
 
   private onContextLost = (e: Event) => {
     e.preventDefault();
+    this.callbacks.onContextLostChange?.(true);
   };
 
   private onContextRestored = () => {
+    this.callbacks.onContextLostChange?.(false);
     this.dirty = true;
     this.requestRender();
   };

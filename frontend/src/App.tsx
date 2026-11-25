@@ -224,6 +224,8 @@ function GalleryApp() {
         cursorMode={cursorMode}
         debugScene={sceneControls.debugScene}
         introReady={sceneControls.introReady}
+        webglUnavailable={sceneControls.webglUnavailable}
+        onSwitchToList={() => handleGoList('all')}
       />
 
       <GalleryHud

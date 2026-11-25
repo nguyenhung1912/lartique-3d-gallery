@@ -3,7 +3,7 @@ import { CurrencyRateMap } from '../../context/ShopContext';
 import { CURRENCIES, CurrencyCode, PRINTS, PrintItem } from '../../data/prints';
 import { FocusedPlaqueState, PillState } from '../../scene/GalleryScene';
 import { formatMoney } from '../../utils/galleryMath';
-import { ArrowLeftIcon, ArrowRightIcon } from '../common/Icons';
+import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from '../common/Icons';
 
 interface GalleryHudProps {
   isHidden: boolean;
@@ -18,6 +18,7 @@ interface GalleryHudProps {
   onNext: () => void;
   onSelectGallery: () => void;
   onSelectList: () => void;
+  onScrollToFooter?: () => void;
 }
 
 export function GalleryHud({
@@ -33,6 +34,7 @@ export function GalleryHud({
   onNext,
   onSelectGallery,
   onSelectList,
+  onScrollToFooter,
 }: GalleryHudProps) {
   const focusedPrint = focusedPlaque
     ? (prints.find((p) => p.id === focusedPlaque.printId) ??
@@ -140,6 +142,21 @@ export function GalleryHud({
             </button>
           </div>
         </div>
+
+        {onScrollToFooter && (
+          <button
+            type="button"
+            className="gui-scroll-down-btn nav-reveal"
+            style={delayFor(8)}
+            onClick={onScrollToFooter}
+            aria-label="Cuộn xuống chân trang"
+            title="Cuộn xuống chân trang"
+            tabIndex={isHidden ? -1 : 0}
+            data-testid="scroll-to-footer-btn"
+          >
+            <ArrowDownIcon className="scroll-arrow-svg is-down" />
+          </button>
+        )}
       </div>
 
       {focusedPlaque && focusedPrint && !isHidden && (

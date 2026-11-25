@@ -2632,3 +2632,184 @@ footer.site-footer {
   border-color: var(--ink);
   color: var(--wall);
 }
+
+/* ======================== SCROLL TO FOOTER / BACK TO TOP PULSING ARROWS ======================== */
+@keyframes scrollArrowPulseDown {
+  0%,
+  100% {
+    transform: translateY(-2px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(3px);
+    opacity: 1;
+  }
+}
+
+@keyframes scrollArrowPulseUp {
+  0%,
+  100% {
+    transform: translateY(2px);
+    opacity: 0.72;
+  }
+  50% {
+    transform: translateY(-3px);
+    opacity: 1;
+  }
+}
+
+@keyframes scrollBtnGlow {
+  0%,
+  100% {
+    box-shadow:
+      0 4px 14px rgba(26, 23, 38, 0.14),
+      0 0 0 0 rgba(26, 23, 38, 0.24);
+  }
+  60% {
+    box-shadow:
+      0 6px 18px rgba(26, 23, 38, 0.18),
+      0 0 0 10px rgba(26, 23, 38, 0);
+  }
+}
+
+.gui-scroll-down-btn {
+  position: absolute;
+  right: calc(185 * var(--u));
+  bottom: calc(28 * var(--u));
+  width: max(46px, calc(50 * var(--u)));
+  height: max(46px, calc(50 * var(--u)));
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: rgba(255, 249, 236, 0.94);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  animation: scrollBtnGlow 2.1s ease-in-out infinite;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.gui-scroll-down-btn:hover {
+  background: var(--ink);
+  color: var(--wall);
+  transform: translateY(2px);
+}
+
+.footer-scroll-up-btn {
+  width: 44px;
+  height: 44px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  animation: scrollBtnGlow 2.1s ease-in-out infinite;
+  transition: background-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.footer-scroll-up-btn:hover {
+  background: var(--ink);
+  color: var(--wall);
+  transform: translateY(-2px);
+}
+
+.scroll-arrow-svg {
+  width: 20px;
+  height: 20px;
+}
+
+.scroll-arrow-svg.is-down {
+  animation: scrollArrowPulseDown 1.4s ease-in-out infinite;
+}
+
+.scroll-arrow-svg.is-up {
+  animation: scrollArrowPulseUp 1.4s ease-in-out infinite;
+}
+
+/* ======================== 3D GALLERY SLIDE-UP FOOTER SHEET ======================== */
+section#gallery-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  top: max(56px, calc(60 * var(--u)));
+  bottom: 0;
+  z-index: 26;
+  background: #F5E9D6;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(102%);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    transform 0.55s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.35s ease,
+    visibility 0.35s ease;
+}
+
+section#gallery-footer.is-open {
+  transform: translateY(0%);
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.gallery-footer-top-bar {
+  display: flex;
+  justify-content: center;
+  padding: 18px 20px 6px;
+  background: #F5E9D6;
+}
+
+.gallery-footer-back-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  border-radius: 999px;
+  border: 1.5px solid var(--ink);
+  background: var(--page);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.gallery-footer-back-btn:hover {
+  background: var(--ink);
+  color: var(--wall);
+}
+
+@media (max-width: 819px),
+  (orientation: portrait) and (max-width: 1100px),
+  (orientation: landscape) and (max-height: 500px) {
+  .gui-scroll-down-btn {
+    right: 16px;
+    bottom: 72px;
+    width: 42px;
+    height: 42px;
+  }
+
+  section#gallery-footer {
+    top: 52px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gui-scroll-down-btn,
+  .footer-scroll-up-btn,
+  .scroll-arrow-svg.is-down,
+  .scroll-arrow-svg.is-up {
+    animation: none;
+  }
+}

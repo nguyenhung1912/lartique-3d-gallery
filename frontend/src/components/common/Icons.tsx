@@ -131,6 +131,42 @@ export function ArrowRightIcon({ className }: IconProps) {
   );
 }
 
+export function ArrowDownIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 4.5V15.5" />
+      <path d="M5 10.5L10 15.5L15 10.5" />
+    </svg>
+  );
+}
+
+export function ArrowUpIcon({ className }: IconProps) {
+  return (
+    <svg
+      className={className}
+      viewBox="0 0 20 20"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.7"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M10 15.5V4.5" />
+      <path d="M5 9.5L10 4.5L15 9.5" />
+    </svg>
+  );
+}
+
 export function CubeIcon({ className }: IconProps) {
   return (
     <svg

@@ -3,8 +3,9 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import {
+  ArrowUpIcon,
   BagDrawer,
   CheckoutModal,
   GalleryCanvas,
@@ -12,6 +13,7 @@ import {
   ListView,
   NavBar,
   PrintPage,
+  SiteFooter,
   UtilityModals,
 } from './components/index.js';
 import { AuthProvider, useAuth } from './context/AuthContext.js';
@@ -81,8 +83,12 @@ function GalleryApp() {
     cleanupFlyer,
   } = useFlyTransition();
 
+  const [galleryFooterOpen, setGalleryFooterOpen] = useState(false);
+  const galleryFooterRef = useRef<HTMLElement | null>(null);
+
   const handleOpenPrint = useCallback(
     (printId: number, startRect?: ProjectedRect) => {
+      setGalleryFooterOpen(false);
       setActivePrintId(printId);
       setLastPrintId(printId);
       setActiveView('page');
@@ -95,29 +101,50 @@ function GalleryApp() {
 
   const handleGoGallery = useCallback(
     (specificPrintId?: number) => {
-      const wasOverlay = activeView !== 'gallery';
+      const wasOverlay = activeView !== 'gallery' || galleryFooterOpen;
+      setGalleryFooterOpen(false);
       cleanupFlyer();
       setActiveView('gallery');
       sceneControls.setOverlayOpen(false);
-      if (wasOverlay || typeof specificPrintId === 'number') {
+      if (activeView !== 'gallery' || typeof specificPrintId === 'number') {
         const targetId =
           typeof specificPrintId === 'number' ? specificPrintId : lastPrintId;
         sceneControls.returnToPrintAndFocus(targetId);
+      } else if (wasOverlay) {
+        // Returned smoothly from footer back to current 3D gallery view
       }
     },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [activeView, cleanupFlyer, lastPrintId, setActiveView],
+    [activeView, galleryFooterOpen, cleanupFlyer, lastPrintId, setActiveView],
   );
 
   const handleGoList = useCallback(() => {
+    setGalleryFooterOpen(false);
     cleanupFlyer();
     setActiveView('list');
     sceneControls.setOverlayOpen(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cleanupFlyer, setActiveView]);
 
+  const handleOpenGalleryFooter = useCallback(() => {
+    setGalleryFooterOpen(true);
+    sceneControls.setOverlayOpen(true);
+    galleryFooterRef.current?.scrollTo({ top: 0, behavior: 'auto' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleCloseGalleryFooter = useCallback(() => {
+    setGalleryFooterOpen(false);
+    sceneControls.setOverlayOpen(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const isAnyModalOpen =
-    searchOpen || sectionModal !== null || bagOpen || checkoutOpen;
+    searchOpen ||
+    sectionModal !== null ||
+    bagOpen ||
+    checkoutOpen ||
+    galleryFooterOpen;
 
   const sceneControls = useGalleryScene({
     onOpenPrint: handleOpenPrint,
@@ -138,10 +165,11 @@ function GalleryApp() {
       else if (searchOpen) closeSearch();
       else if (sectionModal) closeSection();
       else if (bagOpen) closeBag();
+      else if (galleryFooterOpen) handleCloseGalleryFooter();
     },
   });
 
-  const isSolidNav = activeView !== 'gallery';
+  const isSolidNav = activeView !== 'gallery' || galleryFooterOpen;
 
   return (
     <div className={sceneControls.introReady ? 'intro-ready' : ''}>
@@ -168,7 +196,7 @@ function GalleryApp() {
       />
 
       <GalleryHud
-        isHidden={activeView !== 'gallery'}
+        isHidden={activeView !== 'gallery' || galleryFooterOpen}
         isFocused={focusedPrintId !== null}
         focusedPlaque={sceneControls.focusedPlaque}
         prints={prints}
@@ -180,7 +208,42 @@ function GalleryApp() {
         onNext={() => sceneControls.step(1)}
         onSelectGallery={() => handleGoGallery()}
         onSelectList={handleGoList}
+        onScrollToFooter={handleOpenGalleryFooter}
       />
+
+      <section
+        id="gallery-footer"
+        ref={galleryFooterRef}
+        className={galleryFooterOpen && activeView === 'gallery' ? 'is-open' : ''}
+        aria-hidden={!(galleryFooterOpen && activeView === 'gallery')}
+        inert={!(galleryFooterOpen && activeView === 'gallery')}
+        aria-label="Chân trang Zestwell"
+      >
+        <div className="gallery-footer-top-bar">
+          <button
+            type="button"
+            className="gallery-footer-back-btn"
+            onClick={handleCloseGalleryFooter}
+            tabIndex={galleryFooterOpen && activeView === 'gallery' ? 0 : -1}
+            data-testid="gallery-footer-back-btn"
+          >
+            <ArrowUpIcon className="scroll-arrow-svg is-up" />
+            <span>CUỘN LÊN PHÒNG TRIỂN LÃM 3D</span>
+          </button>
+        </div>
+        <SiteFooter
+          currency={currency}
+          printsCount={prints.length}
+          savedCount={savedPrintIds.length}
+          isVisible={galleryFooterOpen && activeView === 'gallery'}
+          onGoGallery={handleCloseGalleryFooter}
+          onGoList={handleGoList}
+          onOpenSearch={openSearch}
+          onSelectCurrency={setCurrency}
+          onOpenSection={openSection}
+          onScrollTop={handleCloseGalleryFooter}
+        />
+      </section>
 
       <PrintPage
         isOpen={activeView === 'page'}

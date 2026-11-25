@@ -1,6 +1,7 @@
 import React, { useId, useState } from 'react';
 import { subscriberApi } from '../../api/subscriberApi';
 import { CurrencyCode, PRINTS } from '../../data/prints';
+import { ArrowUpIcon } from '../common/Icons';
 import { NavSectionModal } from './NavBar';
 
 const CURRENCY_LIST: readonly CurrencyCode[] = ['VND', 'USD', 'EUR'];
@@ -335,6 +336,17 @@ export function SiteFooter({
               tabIndex={tabIndex}
             >
               VỀ PHÒNG 3D →
+            </button>
+            <button
+              type="button"
+              className="footer-scroll-up-btn"
+              onClick={onScrollTop}
+              aria-label="Cuộn lên đầu trang"
+              title="Cuộn lên đầu trang"
+              tabIndex={tabIndex}
+              data-testid="footer-scroll-up-btn"
+            >
+              <ArrowUpIcon className="scroll-arrow-svg is-up" />
             </button>
           </div>
         </div>

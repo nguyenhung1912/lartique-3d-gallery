@@ -144,10 +144,10 @@ export function GalleryHud({
                       aria-hidden="true"
                     >
                       <path
-                        d="M4 13.5C74 4.5 216 2.5 316 11.5"
+                        d="M6 7.5C108 14.5 224 14 314 6.5"
                         fill="none"
                         stroke="url(#sunBrushGrad)"
-                        strokeWidth="5.5"
+                        strokeWidth="5"
                         strokeLinecap="round"
                       />
                       <defs>

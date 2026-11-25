@@ -210,7 +210,14 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
         Array.isArray(printsResult.value) &&
         printsResult.value.length > 0
       ) {
-        setPrints(printsResult.value);
+        const enriched = printsResult.value.map((p) => {
+          const fallback = PRINTS.find((fp) => fp.id === p.id);
+          return {
+            ...p,
+            category: p.category ?? fallback?.category ?? 'trai-cay',
+          };
+        });
+        setPrints(enriched);
         syncedAny = true;
       }
 

@@ -1,6 +1,14 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { CurrencyRateMap } from '../../context/ShopContext';
-import { CURRENCIES, CurrencyCode, PRINTS, PrintItem } from '../../data/prints';
+import {
+  CURRENCIES,
+  CurrencyCode,
+  getCategoryLabel,
+  PRINT_CATEGORIES,
+  PrintCategoryFilter,
+  PRINTS,
+  PrintItem,
+} from '../../data/prints';
 import { ProjectedRect } from '../../scene/GalleryScene';
 import { formatMoney } from '../../utils/galleryMath';
 import { NavSectionModal } from '../layout/NavBar';
@@ -14,7 +22,9 @@ interface ListViewProps {
   prints?: readonly PrintItem[];
   currencies?: CurrencyRateMap;
   currency: CurrencyCode;
+  selectedCategory: PrintCategoryFilter;
   savedCount: number;
+  onSelectCategory: (category: PrintCategoryFilter) => void;
   onSelectPrint: (printId: number, startRect: ProjectedRect) => void;
   onGoGallery: () => void;
   onGoList: () => void;
@@ -28,7 +38,9 @@ export function ListView({
   prints = PRINTS,
   currencies = CURRENCIES,
   currency,
+  selectedCategory,
   savedCount,
+  onSelectCategory,
   onSelectPrint,
   onGoGallery,
   onGoList,
@@ -39,7 +51,20 @@ export function ListView({
   const sectionRef = useRef<HTMLElement | null>(null);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const totalPages = Math.max(1, Math.ceil(prints.length / PRINTS_PER_PAGE));
+  const filteredPrints = useMemo(() => {
+    if (selectedCategory === 'all') return prints;
+    return prints.filter((p) => p.category === selectedCategory);
+  }, [prints, selectedCategory]);
+
+  const totalPages = Math.max(
+    1,
+    Math.ceil(filteredPrints.length / PRINTS_PER_PAGE),
+  );
+
+  // Reset to page 1 when category changes
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedCategory]);
 
   useEffect(() => {
     if (currentPage > totalPages) {
@@ -48,8 +73,13 @@ export function ListView({
   }, [currentPage, totalPages]);
 
   const startIdx = (currentPage - 1) * PRINTS_PER_PAGE;
-  const endIdx = Math.min(startIdx + PRINTS_PER_PAGE, prints.length);
-  const visiblePrints = prints.slice(startIdx, endIdx);
+  const endIdx = Math.min(startIdx + PRINTS_PER_PAGE, filteredPrints.length);
+  const visiblePrints = filteredPrints.slice(startIdx, endIdx);
+
+  const activeCategoryInfo =
+    selectedCategory === 'all'
+      ? null
+      : PRINT_CATEGORIES.find((c) => c.id === selectedCategory) ?? null;
 
   const handleGoPage = (nextPage: number) => {
     const clamped = Math.max(1, Math.min(totalPages, nextPage));
@@ -69,15 +99,66 @@ export function ListView({
       className={isOpen ? 'is-open' : ''}
       aria-hidden={!isOpen}
       inert={!isOpen}
-      aria-label="Mùa Nắng Hạ — Tất cả tác phẩm"
+      aria-label="Mùa Nắng Hạ — Danh sách tác phẩm"
     >
       <div className="list-inner">
         <div className="list-header-row">
-          <h2 className="list-heading">MÙA NẮNG HẠ — TẤT CẢ TÁC PHẨM</h2>
-          <div className="list-count-meta" data-testid="list-pagination-summary">
-            Hiển thị {prints.length === 0 ? 0 : startIdx + 1}–{endIdx} /{' '}
-            {prints.length} tác phẩm · Trang {currentPage}/{totalPages}
+          <div>
+            <h2 className="list-heading">
+              {activeCategoryInfo
+                ? `MÙA NẮNG HẠ — ${activeCategoryInfo.label.toUpperCase()}`
+                : 'MÙA NẮNG HẠ — TẤT CẢ TÁC PHẨM'}
+            </h2>
+            {activeCategoryInfo && (
+              <p className="list-category-subtitle">
+                {activeCategoryInfo.description}
+              </p>
+            )}
           </div>
+          <div className="list-count-meta" data-testid="list-pagination-summary">
+            Hiển thị {filteredPrints.length === 0 ? 0 : startIdx + 1}–{endIdx} /{' '}
+            {filteredPrints.length} tác phẩm · Trang {currentPage}/{totalPages}
+          </div>
+        </div>
+
+        <div
+          className="category-filter-bar"
+          role="tablist"
+          aria-label="Lọc tác phẩm theo danh mục"
+          data-testid="category-filter-bar"
+        >
+          <button
+            type="button"
+            role="tab"
+            aria-selected={selectedCategory === 'all'}
+            className={`category-pill ${selectedCategory === 'all' ? 'is-active' : ''}`}
+            onClick={() => onSelectCategory('all')}
+            tabIndex={isOpen ? 0 : -1}
+            data-testid="category-tab-all"
+          >
+            <span>Tất cả</span>
+            <span className="category-pill-count">{prints.length}</span>
+          </button>
+
+          {PRINT_CATEGORIES.map((cat) => {
+            const count = prints.filter((p) => p.category === cat.id).length;
+            const isSelected = selectedCategory === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                role="tab"
+                aria-selected={isSelected}
+                className={`category-pill ${isSelected ? 'is-active' : ''}`}
+                onClick={() => onSelectCategory(cat.id)}
+                tabIndex={isOpen ? 0 : -1}
+                data-testid={`category-tab-${cat.id}`}
+              >
+                <span>{cat.label}</span>
+                <span className="category-pill-count">{count}</span>
+              </button>
+            );
+          })}
         </div>
 
         <div className="list-grid" data-testid="list-grid">
@@ -87,6 +168,7 @@ export function ListView({
               printId={print.id}
               title={print.title}
               artist={print.artist}
+              categoryLabel={getCategoryLabel(print.category)}
               priceText={formatMoney(print.price, currency, false, currencies)}
               tabIndex={isOpen ? 0 : -1}
               onSelect={onSelectPrint}
@@ -152,6 +234,7 @@ export function ListView({
         isVisible={isOpen}
         onGoGallery={onGoGallery}
         onGoList={onGoList}
+        onSelectCategory={onSelectCategory}
         onOpenSearch={onOpenSearch}
         onSelectCurrency={onSelectCurrency}
         onOpenSection={onOpenSection}
@@ -172,6 +255,7 @@ interface ListCardProps {
   printId: number;
   title: string;
   artist: string;
+  categoryLabel: string;
   priceText: string;
   tabIndex: number;
   onSelect: (printId: number, rect: ProjectedRect) => void;
@@ -181,6 +265,7 @@ function ListCard({
   printId,
   title,
   artist,
+  categoryLabel,
   priceText,
   tabIndex,
   onSelect,
@@ -208,9 +293,10 @@ function ListCard({
       className="print-card"
       onClick={handleClick}
       tabIndex={tabIndex}
-      aria-label={`Mở tác phẩm ${title} của ${artist}, ${priceText}`}
+      aria-label={`Mở tác phẩm ${title} của ${artist}, ${categoryLabel}, ${priceText}`}
     >
       <PrintCrop ref={imgRef} printId={printId} className="print-card-img-wrap" />
+      <span className="print-card-category">{categoryLabel}</span>
       <span className="print-card-title">{title}</span>
       <span className="print-card-artist">{artist}</span>
       <span className="print-card-price">{priceText}</span>

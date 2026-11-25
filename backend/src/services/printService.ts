@@ -2,18 +2,29 @@ import { prisma } from '../config/prisma.js';
 import {
   ARTWORK_SHEET_CONFIG,
   CATALOG_OPTIONS,
+  PRINT_CATEGORIES,
   PRINTS_DATA,
 } from '../data/printsData.js';
-import { CatalogOptions, PrintItem } from '../types/index.js';
+import { CatalogOptions, PrintCategoryId, PrintItem } from '../types/index.js';
 import { NotFoundError } from '../utils/errors.js';
 
 export interface PrintFilterOptions {
   search?: string;
   artist?: string;
+  category?: string;
   minPrice?: number;
   maxPrice?: number;
   page?: number;
   limit?: number;
+}
+
+const VALID_CATEGORY_IDS = new Set<string>(PRINT_CATEGORIES.map((c) => c.id));
+
+function resolveCategory(id: number, raw?: string | null): PrintCategoryId {
+  if (raw && VALID_CATEGORY_IDS.has(raw)) {
+    return raw as PrintCategoryId;
+  }
+  return PRINTS_DATA.find((p) => p.id === id)?.category ?? 'trai-cay';
 }
 
 export class PrintService {
@@ -34,6 +45,7 @@ export class PrintService {
               artist: p.artist,
               year: p.year,
               price: p.price,
+              category: resolveCategory(p.id, p.category),
               description: p.description,
               imageUrl: p.imageUrl ?? undefined,
             }))
@@ -46,15 +58,24 @@ export class PrintService {
       return results;
     }
 
+    if (filters.category && filters.category !== 'all') {
+      const cat = filters.category.toLowerCase().trim();
+      results = results.filter((p) => p.category.toLowerCase() === cat);
+    }
+
     if (filters.search) {
       const q = filters.search.toLowerCase().trim();
-      results = results.filter(
-        (p) =>
+      results = results.filter((p) => {
+        const catLabel =
+          PRINT_CATEGORIES.find((c) => c.id === p.category)?.label.toLowerCase() ?? '';
+        return (
           p.title.toLowerCase().includes(q) ||
           p.artist.toLowerCase().includes(q) ||
           p.description.toLowerCase().includes(q) ||
-          String(p.year).includes(q),
-      );
+          catLabel.includes(q) ||
+          String(p.year).includes(q)
+        );
+      });
     }
 
     if (filters.artist) {
@@ -97,6 +118,7 @@ export class PrintService {
           artist: dbPrint.artist,
           year: dbPrint.year,
           price: dbPrint.price,
+          category: resolveCategory(dbPrint.id, dbPrint.category),
           description: dbPrint.description,
           imageUrl: dbPrint.imageUrl ?? undefined,
         };

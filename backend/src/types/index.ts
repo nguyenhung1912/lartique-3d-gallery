@@ -6,12 +6,25 @@ export interface CurrencyInfo {
   rate: number;
 }
 
+export type PrintCategoryId =
+  | 'trai-cay'
+  | 'hoa-binh-gom'
+  | 'tra-chieu'
+  | 'cua-so-nang';
+
+export interface PrintCategoryInfo {
+  id: PrintCategoryId;
+  label: string;
+  description: string;
+}
+
 export interface PrintItem {
   id: number;
   title: string;
   artist: string;
   year: number;
   price: number;
+  category: PrintCategoryId;
   description: string;
   imageUrl?: string | null;
 }
@@ -31,6 +44,7 @@ export interface AccordionInfo {
 }
 
 export interface CatalogOptions {
+  categories: readonly PrintCategoryInfo[];
   paperOptions: readonly string[];
   sizeOptions: readonly string[];
   signatureOptions: readonly string[];

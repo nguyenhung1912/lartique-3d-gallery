@@ -14,6 +14,7 @@ model Print {
   artist      String
   year        Int
   price       Float
+  category    String       @default("trai-cay")
   description String
   stock       Int          @default(50)
   imageUrl    String?

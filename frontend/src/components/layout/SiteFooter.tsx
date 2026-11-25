@@ -1,6 +1,11 @@
 import React, { useId, useState } from 'react';
 import { subscriberApi } from '../../api/subscriberApi';
-import { CurrencyCode, PRINTS } from '../../data/prints';
+import {
+  CurrencyCode,
+  PRINT_CATEGORIES,
+  PrintCategoryFilter,
+  PRINTS,
+} from '../../data/prints';
 import { ArrowUpIcon } from '../common/Icons';
 import { NavSectionModal } from './NavBar';
 
@@ -27,6 +32,7 @@ export interface SiteFooterProps {
   extraClassName?: string;
   onGoGallery: () => void;
   onGoList: () => void;
+  onSelectCategory?: (category: PrintCategoryFilter) => void;
   onOpenSearch: () => void;
   onSelectCurrency: (currency: CurrencyCode) => void;
   onOpenSection: (section: NavSectionModal) => void;
@@ -41,6 +47,7 @@ export function SiteFooter({
   extraClassName = '',
   onGoGallery,
   onGoList,
+  onSelectCategory,
   onOpenSearch,
   onSelectCurrency,
   onOpenSection,
@@ -189,6 +196,28 @@ export function SiteFooter({
                 </button>
               </li>
             </ul>
+
+            <div className="footer-sub-categories">
+              <div className="footer-col-label" style={{ marginTop: 18 }}>
+                Danh mục
+              </div>
+              <ul className="footer-link-list">
+                {PRINT_CATEGORIES.map((cat) => (
+                  <li key={cat.id}>
+                    <button
+                      type="button"
+                      className="footer-link"
+                      onClick={() =>
+                        onSelectCategory ? onSelectCategory(cat.id) : onGoList()
+                      }
+                      tabIndex={tabIndex}
+                    >
+                      {cat.label}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
 
           <div className="footer-col">

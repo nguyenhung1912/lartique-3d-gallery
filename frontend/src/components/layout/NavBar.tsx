@@ -1,25 +1,46 @@
-import React from 'react';
-import { CurrencyCode } from '../../data/prints';
+import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { CurrencyRateMap } from '../../context/ShopContext';
+import {
+  CURRENCIES,
+  CurrencyCode,
+  PRINT_CATEGORIES,
+  PrintCategoryFilter,
+  PRINTS,
+  PrintItem,
+} from '../../data/prints';
+import { ExpandingSearchDock } from '../common/ExpandingSearchDock';
 import {
   AccountIcon,
   BagIcon,
   ChevronDownIcon,
   HeartIcon,
-  SearchIcon,
 } from '../common/Icons';
 
-export type NavSectionModal = 'info' | 'auctions' | 'help' | 'account' | 'saved' | null;
+export type NavSectionModal =
+  | 'info'
+  | 'auctions'
+  | 'help'
+  | 'account'
+  | 'saved'
+  | null;
 
 interface NavBarProps {
   isSolid: boolean;
   activeView: 'gallery' | 'list' | 'page';
+  prints?: readonly PrintItem[];
+  currencies?: CurrencyRateMap;
   currency: CurrencyCode;
+  selectedCategory: PrintCategoryFilter;
+  searchExpanded: boolean;
   bagCount: number;
   savedCount: number;
   userFullName?: string | null;
   onGoGallery: () => void;
-  onGoList: () => void;
-  onOpenSearch: () => void;
+  onGoList: (category?: PrintCategoryFilter) => void;
+  onSelectCategory: (category: PrintCategoryFilter) => void;
+  onSearchExpandedChange: (expanded: boolean) => void;
+  onOpenPrintFromSearch: (printId: number) => void;
   onCycleCurrency: () => void;
   onOpenBag: () => void;
   onOpenSection: (section: NavSectionModal) => void;
@@ -28,20 +49,60 @@ interface NavBarProps {
 export function NavBar({
   isSolid,
   activeView,
+  prints = PRINTS,
+  currencies = CURRENCIES,
   currency,
+  selectedCategory,
+  searchExpanded,
   bagCount,
   savedCount,
   userFullName = null,
   onGoGallery,
   onGoList,
-  onOpenSearch,
+  onSelectCategory,
+  onSearchExpandedChange,
+  onOpenPrintFromSearch,
   onCycleCurrency,
   onOpenBag,
   onOpenSection,
 }: NavBarProps) {
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const categoryMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!categoryMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent) => {
+      if (
+        categoryMenuRef.current &&
+        !categoryMenuRef.current.contains(event.target as Node)
+      ) {
+        setCategoryMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setCategoryMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [categoryMenuOpen]);
+
   // Nav children start after the 5 masked text lines (index 5, 6, 7...)
   const delayFor = (idx: number) =>
     ({ '--reveal-delay': `${250 + idx * 60}ms` }) as React.CSSProperties;
+
+  const countByCategory = (catId: PrintCategoryFilter) =>
+    catId === 'all'
+      ? prints.length
+      : prints.filter((p) => p.category === catId).length;
 
   return (
     <header className={`nav ${isSolid ? 'is-solid' : ''}`}>
@@ -55,7 +116,11 @@ export function NavBar({
         Zestwell
       </button>
 
-      <nav className="nav-links nav-reveal" style={delayFor(6)} aria-label="Điều hướng chính">
+      <nav
+        className="nav-links nav-reveal"
+        style={delayFor(6)}
+        aria-label="Điều hướng chính"
+      >
         <button
           type="button"
           className={`nav-link ${activeView === 'gallery' ? 'is-active' : ''}`}
@@ -65,11 +130,100 @@ export function NavBar({
         </button>
         <button
           type="button"
-          className={`nav-link ${activeView === 'list' ? 'is-active' : ''}`}
-          onClick={onGoList}
+          className={`nav-link ${
+            activeView === 'list' && selectedCategory === 'all'
+              ? 'is-active'
+              : ''
+          }`}
+          onClick={() => onGoList('all')}
         >
           Cửa hàng
         </button>
+
+        <div ref={categoryMenuRef} className="nav-cat-wrap">
+          <button
+            type="button"
+            className={`nav-link nav-cat-trigger ${
+              categoryMenuOpen ||
+              (activeView === 'list' && selectedCategory !== 'all')
+                ? 'is-active'
+                : ''
+            }`}
+            onClick={() => setCategoryMenuOpen((open) => !open)}
+            aria-expanded={categoryMenuOpen}
+            aria-haspopup="menu"
+            data-testid="nav-category-trigger"
+          >
+            <span>Danh mục</span>
+            <ChevronDownIcon />
+          </button>
+
+          <AnimatePresence>
+            {categoryMenuOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -6, scale: 0.98 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: -6, scale: 0.98 }}
+                transition={{ duration: 0.16, ease: 'easeOut' }}
+                className="nav-cat-dropdown"
+                role="menu"
+                aria-label="Danh mục tác phẩm"
+                data-testid="nav-category-dropdown"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`nav-cat-item ${
+                    selectedCategory === 'all' && activeView === 'list'
+                      ? 'is-selected'
+                      : ''
+                  }`}
+                  onClick={() => {
+                    setCategoryMenuOpen(false);
+                    onSelectCategory('all');
+                  }}
+                >
+                  <div className="nav-cat-item-top">
+                    <span className="nav-cat-item-label">Tất cả tác phẩm</span>
+                    <span className="nav-cat-item-count">
+                      {countByCategory('all')}
+                    </span>
+                  </div>
+                  <span className="nav-cat-item-desc">
+                    Trọn bộ sưu tập Mùa Nắng Hạ
+                  </span>
+                </button>
+
+                {PRINT_CATEGORIES.map((cat) => (
+                  <button
+                    key={cat.id}
+                    type="button"
+                    role="menuitem"
+                    className={`nav-cat-item ${
+                      selectedCategory === cat.id && activeView === 'list'
+                        ? 'is-selected'
+                        : ''
+                    }`}
+                    onClick={() => {
+                      setCategoryMenuOpen(false);
+                      onSelectCategory(cat.id);
+                    }}
+                    data-testid={`nav-category-item-${cat.id}`}
+                  >
+                    <div className="nav-cat-item-top">
+                      <span className="nav-cat-item-label">{cat.label}</span>
+                      <span className="nav-cat-item-count">
+                        {countByCategory(cat.id)}
+                      </span>
+                    </div>
+                    <span className="nav-cat-item-desc">{cat.description}</span>
+                  </button>
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+
         <button
           type="button"
           className="nav-link"
@@ -94,16 +248,16 @@ export function NavBar({
       </nav>
 
       <div className="nav-right nav-reveal" style={delayFor(7)}>
-        <button
-          type="button"
-          className="nav-search"
-          onClick={onOpenSearch}
-          aria-label="Tìm kiếm tranh (Command K)"
-        >
-          <SearchIcon className="nav-search-icon" />
-          <span className="nav-search-label">Tìm kiếm…</span>
-          <kbd className="nav-kbd">⌘K</kbd>
-        </button>
+        <ExpandingSearchDock
+          prints={prints}
+          currencies={currencies}
+          currency={currency}
+          isExpanded={searchExpanded}
+          onExpandedChange={onSearchExpandedChange}
+          onSelectPrint={onOpenPrintFromSearch}
+          onSelectCategory={onSelectCategory}
+          placeholder="Tìm tranh, họa sĩ, danh mục…"
+        />
 
         <button
           type="button"
@@ -125,9 +279,12 @@ export function NavBar({
               : 'Tài khoản nhà sưu tầm & Tra cứu đơn hàng'
           }
           title={userFullName ? `Đã đăng nhập: ${userFullName}` : 'Tài khoản'}
+          data-testid="nav-account-btn"
         >
           <AccountIcon className="nav-icon-svg" />
-          {userFullName && <span className="nav-account-dot" aria-hidden="true" />}
+          {userFullName && (
+            <span className="nav-account-dot" aria-hidden="true" />
+          )}
         </button>
 
         <button

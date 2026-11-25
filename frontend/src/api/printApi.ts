@@ -4,6 +4,7 @@ import { PrintItem } from '../data/prints.js';
 export interface PrintFilters {
   search?: string;
   artist?: string;
+  category?: string;
   minPrice?: number;
   maxPrice?: number;
 }
@@ -31,6 +32,7 @@ export const printApi = {
     const params = new URLSearchParams();
     if (filters?.search) params.append('search', filters.search);
     if (filters?.artist) params.append('artist', filters.artist);
+    if (filters?.category) params.append('category', filters.category);
     if (filters?.minPrice !== undefined)
       params.append('minPrice', String(filters.minPrice));
     if (filters?.maxPrice !== undefined)

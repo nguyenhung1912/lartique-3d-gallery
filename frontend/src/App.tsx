@@ -19,6 +19,7 @@ import {
 import { AuthProvider, useAuth } from './context/AuthContext.js';
 import { GalleryProvider, useGallery } from './context/GalleryContext.js';
 import { ShopProvider, useShop } from './context/ShopContext.js';
+import { PrintCategoryFilter } from './data/prints.js';
 import { useFlyTransition } from './hooks/useFlyTransition.js';
 import { useGalleryScene } from './hooks/useGalleryScene.js';
 import { ProjectedRect } from './types/index.js';
@@ -84,6 +85,8 @@ function GalleryApp() {
   } = useFlyTransition();
 
   const [galleryFooterOpen, setGalleryFooterOpen] = useState(false);
+  const [selectedCategory, setSelectedCategory] =
+    useState<PrintCategoryFilter>('all');
   const galleryFooterRef = useRef<HTMLElement | null>(null);
 
   const handleOpenPrint = useCallback(
@@ -118,13 +121,33 @@ function GalleryApp() {
     [activeView, galleryFooterOpen, cleanupFlyer, lastPrintId, setActiveView],
   );
 
-  const handleGoList = useCallback(() => {
-    setGalleryFooterOpen(false);
-    cleanupFlyer();
-    setActiveView('list');
-    sceneControls.setOverlayOpen(true);
+  const handleGoList = useCallback(
+    (category?: PrintCategoryFilter) => {
+      if (category) {
+        setSelectedCategory(category);
+      }
+      setGalleryFooterOpen(false);
+      closeSearch();
+      cleanupFlyer();
+      setActiveView('list');
+      sceneControls.setOverlayOpen(true);
+    },
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cleanupFlyer, setActiveView]);
+    [cleanupFlyer, closeSearch, setActiveView],
+  );
+
+  const handleSelectCategory = useCallback(
+    (category: PrintCategoryFilter) => {
+      setSelectedCategory(category);
+      setGalleryFooterOpen(false);
+      closeSearch();
+      cleanupFlyer();
+      setActiveView('list');
+      sceneControls.setOverlayOpen(true);
+    },
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [cleanupFlyer, closeSearch, setActiveView],
+  );
 
   const handleOpenGalleryFooter = useCallback(() => {
     setGalleryFooterOpen(true);
@@ -176,13 +199,21 @@ function GalleryApp() {
       <NavBar
         isSolid={isSolidNav}
         activeView={activeView}
+        prints={prints}
+        currencies={currencies}
         currency={currency}
+        selectedCategory={selectedCategory}
+        searchExpanded={searchOpen}
         bagCount={bagCount}
         savedCount={savedPrintIds.length}
         userFullName={user?.fullName ?? null}
         onGoGallery={() => handleGoGallery()}
         onGoList={handleGoList}
-        onOpenSearch={openSearch}
+        onSelectCategory={handleSelectCategory}
+        onSearchExpandedChange={(expanded) =>
+          expanded ? openSearch() : closeSearch()
+        }
+        onOpenPrintFromSearch={(id) => handleOpenPrint(id)}
         onCycleCurrency={cycleCurrency}
         onOpenBag={openBag}
         onOpenSection={openSection}
@@ -237,7 +268,8 @@ function GalleryApp() {
           savedCount={savedPrintIds.length}
           isVisible={galleryFooterOpen && activeView === 'gallery'}
           onGoGallery={handleCloseGalleryFooter}
-          onGoList={handleGoList}
+          onGoList={() => handleGoList('all')}
+          onSelectCategory={handleSelectCategory}
           onOpenSearch={openSearch}
           onSelectCurrency={setCurrency}
           onOpenSection={openSection}
@@ -262,7 +294,8 @@ function GalleryApp() {
         onToggleSave={toggleSavePrint}
         savedCount={savedPrintIds.length}
         onGoGallery={() => handleGoGallery()}
-        onGoList={handleGoList}
+        onGoList={() => handleGoList('all')}
+        onSelectCategory={handleSelectCategory}
         onOpenSearch={openSearch}
         onSelectCurrency={setCurrency}
         onOpenSection={openSection}
@@ -273,10 +306,12 @@ function GalleryApp() {
         prints={prints}
         currencies={currencies}
         currency={currency}
+        selectedCategory={selectedCategory}
         savedCount={savedPrintIds.length}
+        onSelectCategory={handleSelectCategory}
         onSelectPrint={(id, rect) => handleOpenPrint(id, rect)}
         onGoGallery={() => handleGoGallery()}
-        onGoList={handleGoList}
+        onGoList={() => handleGoList('all')}
         onOpenSearch={openSearch}
         onSelectCurrency={setCurrency}
         onOpenSection={openSection}

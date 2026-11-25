@@ -21,12 +21,57 @@ export const SHEET_ROWS: readonly [number, number][] = [
   [1555, 2335],
 ];
 
+export type PrintCategoryId =
+  | 'trai-cay'
+  | 'hoa-binh-gom'
+  | 'tra-chieu'
+  | 'cua-so-nang';
+
+export type PrintCategoryFilter = 'all' | PrintCategoryId;
+
+export interface PrintCategoryInfo {
+  id: PrintCategoryId;
+  label: string;
+  description: string;
+}
+
+export const PRINT_CATEGORIES: readonly PrintCategoryInfo[] = [
+  {
+    id: 'trai-cay',
+    label: 'Trái cây mùa hạ',
+    description: 'Những sắc cam, chanh, đào, dưa hấu và lựu chín mọng rực rỡ nắng hè.',
+  },
+  {
+    id: 'hoa-binh-gom',
+    label: 'Hoa & Bình gốm',
+    description: 'Đóa hoa vườn, cúc trắng, hướng dương và mộc lan trong bình gốm kẻ sọc.',
+  },
+  {
+    id: 'tra-chieu',
+    label: 'Trà chiều & Góc bếp',
+    description: 'Tách trà sứ xanh, lát chanh tươi, sung tím và xoài chín trên mặt bàn sáng.',
+  },
+  {
+    id: 'cua-so-nang',
+    label: 'Cây xanh & Ô cửa',
+    description: 'Chậu cây trái trĩu quả đặt cạnh khung cửa đón nắng gió mùa hạ.',
+  },
+] as const;
+
+export function getCategoryLabel(categoryId?: string): string {
+  return (
+    PRINT_CATEGORIES.find((c) => c.id === categoryId)?.label ??
+    'Trái cây mùa hạ'
+  );
+}
+
 export interface PrintItem {
   id: number;
   title: string;
   artist: string;
   year: number;
   price: number;
+  category: PrintCategoryId;
   description: string;
   imageUrl?: string;
 }
@@ -41,6 +86,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Minh Khuê',
     year: 2024,
     price: 60,
+    category: 'trai-cay',
     description:
       'Mặt bàn ngập nắng với những quả chanh vàng, bình gốm kẻ sọc và khăn trải bàn kẻ ô xanh mát' +
       DESCRIPTION_SUFFIX,
@@ -51,6 +97,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Lan Anh',
     year: 2024,
     price: 60,
+    category: 'trai-cay',
     description:
       'Chiếc bát kẻ sọc chất đầy cam tươi trên tấm khăn trải bàn sọc kẹo ngọt rực rỡ' +
       DESCRIPTION_SUFFIX,
@@ -61,6 +108,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Hoàng Nam',
     year: 2023,
     price: 55,
+    category: 'hoa-binh-gom',
     description:
       'Những đóa hoa vườn sắc hồng trong chiếc bình kẻ sọc xanh coban trên nền vàng ấm áp' +
       DESCRIPTION_SUFFIX,
@@ -71,6 +119,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Thảo Vy',
     year: 2024,
     price: 60,
+    category: 'tra-chieu',
     description:
       'Nhành chanh xanh lá cắm trong chiếc bình kẻ sọc trên mặt bàn ban mai ngập nắng' +
       DESCRIPTION_SUFFIX,
@@ -81,6 +130,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Ngọc Diệp',
     year: 2023,
     price: 50,
+    category: 'tra-chieu',
     description:
       'Tách trà họa tiết xanh cùng lát chanh tươi thanh mát trong ánh nắng buổi sáng' +
       DESCRIPTION_SUFFIX,
@@ -91,6 +141,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Gia Huy',
     year: 2024,
     price: 60,
+    category: 'trai-cay',
     description:
       'Những nửa cam đỏ rực rỡ trong chiếc bát trắng nổi bật trên nền xanh thẫm' +
       DESCRIPTION_SUFFIX,
@@ -101,6 +152,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Thanh Trúc',
     year: 2022,
     price: 65,
+    category: 'cua-so-nang',
     description:
       'Chậu cây chanh đặt cạnh ô cửa mở đón gió trên chiếc bàn trải khăn kẻ ô' +
       DESCRIPTION_SUFFIX,
@@ -111,6 +163,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Khánh Linh',
     year: 2024,
     price: 55,
+    category: 'trai-cay',
     description:
       'Hai nửa bưởi hồng mọng nước đặt trên chiếc đĩa kẻ ô vẽ tay tinh tế' +
       DESCRIPTION_SUFFIX,
@@ -121,6 +174,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Bảo Châu',
     year: 2023,
     price: 55,
+    category: 'hoa-binh-gom',
     description:
       'Những bông cúc trắng trong chiếc bình cao kẻ sọc nổi bật trên nền hồng phấn dịu nhẹ' +
       DESCRIPTION_SUFFIX,
@@ -131,6 +185,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Thu Hà',
     year: 2024,
     price: 60,
+    category: 'tra-chieu',
     description:
       'Những trái sung tím cắt đôi khoe ruột hồng ngọc trên đĩa sọc xanh bên bình gốm kẻ dọc và khăn ca-rô vàng nắng' +
       DESCRIPTION_SUFFIX,
@@ -142,6 +197,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Quốc Bảo',
     year: 2024,
     price: 60,
+    category: 'trai-cay',
     description:
       'Bát gốm xanh đầy ắp những quả đào chín ửng hồng trên nền khăn sọc đỏ kem và bầu trời xanh mát' +
       DESCRIPTION_SUFFIX,
@@ -153,6 +209,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Phương Anh',
     year: 2024,
     price: 65,
+    category: 'hoa-binh-gom',
     description:
       'Năm đóa hướng dương vàng rực cắm trong bình gốm sọc xanh coban trên khăn trải bàn ca-rô và nền hồng phấn' +
       DESCRIPTION_SUFFIX,
@@ -164,6 +221,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Đức Minh',
     year: 2023,
     price: 55,
+    category: 'trai-cay',
     description:
       'Hai miếng dưa hấu đỏ mọng trên đĩa viền xanh bên chiếc ly sọc coban nổi bật trên nền vàng bơ ấm áp' +
       DESCRIPTION_SUFFIX,
@@ -175,6 +233,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Mỹ Linh',
     year: 2024,
     price: 65,
+    category: 'trai-cay',
     description:
       'Những trái lựu đỏ thắm và nửa quả tách hạt óng ánh trong âu gốm trắng nổi bật trên nền xanh thẫm' +
       DESCRIPTION_SUFFIX,
@@ -186,6 +245,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Tuấn Kiệt',
     year: 2023,
     price: 60,
+    category: 'hoa-binh-gom',
     description:
       'Cành hoa mộc lan trắng phớt hồng tinh khôi trong chiếc bình sọc xanh trên mặt bàn kẻ sọc hồng phấn' +
       DESCRIPTION_SUFFIX,
@@ -197,6 +257,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Hải Yến',
     year: 2024,
     price: 55,
+    category: 'tra-chieu',
     description:
       'Những trái xoài chín vàng ươm cắt ô vuông đặt cạnh tách trà sứ họa tiết xanh trên khăn ca-rô' +
       DESCRIPTION_SUFFIX,
@@ -208,6 +269,7 @@ export const PRINTS: readonly PrintItem[] = [
     artist: 'Trung Hiếu',
     year: 2024,
     price: 65,
+    category: 'cua-so-nang',
     description:
       'Chậu cây quýt sai trĩu quả cam rực rỡ đặt trên bàn khăn ca-rô xanh cạnh ô cửa mở đón nắng trời hạ' +
       DESCRIPTION_SUFFIX,

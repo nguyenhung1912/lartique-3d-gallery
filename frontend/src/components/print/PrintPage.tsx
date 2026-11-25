@@ -5,8 +5,10 @@ import {
   CurrencyCode,
   FRAME_OPTIONS,
   FrameOptionId,
+  getCategoryLabel,
   PAPER_OPTIONS,
   PaperOption,
+  PrintCategoryFilter,
   PRINTS,
   PrintItem,
   SIGNATURE_OPTIONS,
@@ -48,6 +50,7 @@ interface PrintPageProps {
   savedCount: number;
   onGoGallery: () => void;
   onGoList: () => void;
+  onSelectCategory?: (category: PrintCategoryFilter) => void;
   onOpenSearch: () => void;
   onSelectCurrency: (currency: CurrencyCode) => void;
   onOpenSection: (section: NavSectionModal) => void;
@@ -71,6 +74,7 @@ export function PrintPage({
   savedCount,
   onGoGallery,
   onGoList,
+  onSelectCategory,
   onOpenSearch,
   onSelectCurrency,
   onOpenSection,
@@ -146,6 +150,14 @@ export function PrintPage({
         <div
           className={`page-right page-details-fade ${detailsShown ? 'is-shown' : ''}`}
         >
+          <button
+            type="button"
+            className="page-category-badge"
+            onClick={() => onSelectCategory?.(print.category)}
+            tabIndex={isOpen ? 0 : -1}
+          >
+            {getCategoryLabel(print.category)}
+          </button>
           <h2 className="page-title">{print.title}</h2>
           <p className="page-artist">{print.artist}</p>
           <p className="page-desc">{print.description}</p>
@@ -387,6 +399,7 @@ export function PrintPage({
         extraClassName={`page-details-fade ${detailsShown ? 'is-shown' : ''}`}
         onGoGallery={onGoGallery}
         onGoList={onGoList}
+        onSelectCategory={onSelectCategory}
         onOpenSearch={onOpenSearch}
         onSelectCurrency={onSelectCurrency}
         onOpenSection={onOpenSection}

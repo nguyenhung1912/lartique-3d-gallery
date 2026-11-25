@@ -1,4 +1,6 @@
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
+import { Eye, EyeOff } from 'lucide-react';
 import { orderApi, OrderRecord } from '../../api/orderApi';
 import { useAuth } from '../../context/AuthContext';
 import { CurrencyRateMap } from '../../context/ShopContext';
@@ -6,6 +8,7 @@ import {
   CURRENCIES,
   CurrencyCode,
   FRAME_OPTIONS,
+  getCategoryLabel,
   PRINTS,
   PrintItem,
 } from '../../data/prints';
@@ -17,6 +20,7 @@ import {
   PAYMENT_METHOD_LABELS,
   PAYMENT_STATUS_LABELS,
 } from '../bag/CheckoutModal';
+import { ImageSlider } from '../common/ImageSlider';
 import { NavSectionModal } from '../layout/NavBar';
 import { PrintCrop } from '../print/PrintCrop';
 
@@ -51,12 +55,24 @@ export function UtilityModals({
   const { user, isAuthenticated, login, register, updateProfile, logout } =
     useAuth();
 
-  const [query, setQuery] = useState('');
-  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
   // Account modal tabs
   const [guestTab, setGuestTab] = useState<GuestTab>('login');
   const [memberTab, setMemberTab] = useState<MemberTab>('orders');
+
+  const sliderSlides = useMemo(() => {
+    const withImages = prints.filter((p) => Boolean(p.imageUrl));
+    const source = withImages.length > 0 ? withImages : PRINTS.filter((p) => Boolean(p.imageUrl));
+    return {
+      images: source.map((p) => p.imageUrl as string),
+      captions: source.map((p) => ({
+        title: p.title,
+        artist: `${p.artist} · ${p.year}`,
+        category: getCategoryLabel(p.category),
+      })),
+    };
+  }, [prints]);
 
   // Auth form states
   const [authEmail, setAuthEmail] = useState('');
@@ -129,17 +145,11 @@ export function UtilityModals({
   }, []);
 
   useEffect(() => {
-    if (searchOpen) {
-      setQuery('');
-      requestAnimationFrame(() => inputRef.current?.focus());
-    }
-  }, [searchOpen]);
-
-  useEffect(() => {
     if (sectionModal !== 'account') return;
     setAuthError(null);
     setProfileNotice(null);
     setLookupError(null);
+    setShowPassword(false);
 
     if (user) {
       setProfileName(user.fullName);
@@ -235,7 +245,10 @@ export function UtilityModals({
     }
   };
 
-  if (!searchOpen && !sectionModal) return null;
+  // Search is handled inline by ExpandingSearchDock in NavBar
+  void searchOpen;
+  void onCloseSearch;
+  if (!sectionModal) return null;
 
   const renderOrderCard = (order: OrderRecord, keyPrefix: string) => (
     <div
@@ -407,272 +420,59 @@ export function UtilityModals({
     </div>
   );
 
-  if (searchOpen) {
-    const normalized = query.trim().toLowerCase();
-    const matches = prints.filter(
-      (p) =>
-        !normalized ||
-        p.title.toLowerCase().includes(normalized) ||
-        p.artist.toLowerCase().includes(normalized) ||
-        String(p.year).includes(normalized),
-    );
-
-    return (
-      <div
-        className="modal-scrim"
-        onClick={onCloseSearch}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Tìm kiếm tranh Mùa Nắng Hạ"
-      >
-        <div className="modal-card" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-head">
-            <h2 className="modal-heading">Tìm kiếm tác phẩm</h2>
-            <button
-              type="button"
-              className="drawer-close"
-              onClick={onCloseSearch}
-              aria-label="Đóng tìm kiếm"
-            >
-              ×
-            </button>
-          </div>
-          <label htmlFor="zestwell-search-input" className="sr-only">
-            Lọc tranh theo tên tác phẩm, họa sĩ hoặc năm sáng tác
-          </label>
-          <input
-            id="zestwell-search-input"
-            ref={inputRef}
-            type="text"
-            className="search-input"
-            placeholder="Tìm theo tên tranh, họa sĩ hoặc năm…"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-          />
-          <div>
-            {matches.length === 0 ? (
-              <p className="page-desc" style={{ marginTop: 8 }}>
-                Không tìm thấy tác phẩm nào khớp với “{query}”.
-              </p>
-            ) : (
-              matches.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  className="search-result-btn"
-                  onClick={() => {
-                    onCloseSearch();
-                    onOpenPrintFromModal(p.id);
-                  }}
-                >
-                  <PrintCrop
-                    printId={p.id}
-                    style={{ width: 42, aspectRatio: '3 / 4', flexShrink: 0 }}
-                  />
-                  <div style={{ flex: 1 }}>
-                    <div className="drawer-item-title">{p.title}</div>
-                    <div className="drawer-item-artist">
-                      {p.artist} · {p.year}
-                    </div>
-                  </div>
-                  <div className="drawer-item-size">
-                    {formatMoney(p.price, currency, false, currencies)}
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   if (sectionModal === 'account') {
-    return (
-      <div
-        className="modal-scrim"
-        onClick={onCloseSection}
-        role="dialog"
-        aria-modal="true"
-        aria-label="Tài khoản nhà sưu tầm & Tra cứu đơn hàng"
-      >
+    if (!isAuthenticated || !user) {
+      return (
         <div
-          className="modal-card order-lookup-modal"
-          onClick={(e) => e.stopPropagation()}
+          className="modal-scrim auth-modal-scrim"
+          onClick={onCloseSection}
+          role="dialog"
+          aria-modal="true"
+          aria-label="Đăng nhập, Đăng ký & Tra cứu đơn hàng"
         >
-          <div className="modal-head">
-            <h2 className="modal-heading">
-              {isAuthenticated ? 'Hồ sơ nhà sưu tầm' : 'Tài khoản & Đơn hàng'}
-            </h2>
-            <button
-              type="button"
-              className="drawer-close"
-              onClick={onCloseSection}
-              aria-label="Đóng tài khoản"
-            >
-              ×
-            </button>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            transition={{ duration: 0.24, ease: 'easeOut' }}
+            className="auth-split-modal"
+            onClick={(e) => e.stopPropagation()}
+            data-testid="auth-split-modal"
+          >
+            <div className="auth-slider-pane" data-testid="auth-image-slider">
+              <div className="auth-slider-brand">
+                <span className="auth-slider-logo">Zestwell</span>
+                <span className="auth-slider-tag">Mùa Nắng Hạ · 17 Tác Phẩm</span>
+              </div>
+              <ImageSlider
+                images={sliderSlides.images}
+                captions={sliderSlides.captions}
+                interval={4500}
+                className="h-full w-full"
+              />
+            </div>
 
-          {isAuthenticated && user ? (
-            <>
-              <div className="account-header-bar">
+            <div className="auth-form-pane">
+              <div className="modal-head" style={{ marginBottom: 12 }}>
                 <div>
-                  <div className="drawer-item-title" data-testid="auth-user-name">
-                    {user.fullName}
-                  </div>
-                  <div className="drawer-item-artist">
-                    {user.email} · {savedPrintIds.length} tranh đã lưu
-                  </div>
+                  <div className="auth-kicker">NHÀ SƯU TẦM ZESTWELL</div>
+                  <h2 className="modal-heading">
+                    {guestTab === 'login'
+                      ? 'Chào mừng trở lại'
+                      : guestTab === 'register'
+                        ? 'Tạo tài khoản mới'
+                        : 'Tra cứu đơn hàng'}
+                  </h2>
                 </div>
                 <button
                   type="button"
-                  className="chip-btn"
-                  onClick={() => {
-                    logout();
-                    setMyOrders([]);
-                    setGuestTab('login');
-                  }}
-                  data-testid="auth-logout-btn"
+                  className="drawer-close"
+                  onClick={onCloseSection}
+                  aria-label="Đóng tài khoản"
                 >
-                  ĐĂNG XUẤT
+                  ×
                 </button>
               </div>
 
-              <div className="auth-tabs" role="tablist">
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={memberTab === 'orders'}
-                  className={`auth-tab-btn ${memberTab === 'orders' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setMemberTab('orders');
-                    loadMyOrders();
-                  }}
-                >
-                  Đơn hàng của tôi ({myOrders.length})
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={memberTab === 'profile'}
-                  className={`auth-tab-btn ${memberTab === 'profile' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setMemberTab('profile');
-                    setProfileNotice(null);
-                    setAuthError(null);
-                  }}
-                >
-                  Hồ sơ
-                </button>
-                <button
-                  type="button"
-                  role="tab"
-                  aria-selected={memberTab === 'lookup'}
-                  className={`auth-tab-btn ${memberTab === 'lookup' ? 'is-active' : ''}`}
-                  onClick={() => setMemberTab('lookup')}
-                >
-                  Tra cứu mã
-                </button>
-              </div>
-
-              {memberTab === 'orders' && (
-                <div className="my-orders-list" data-testid="my-orders-list">
-                  {myOrdersLoading && (
-                    <p className="page-desc" style={{ marginTop: 0 }}>
-                      Đang tải lịch sử đơn hàng…
-                    </p>
-                  )}
-                  {myOrdersError && (
-                    <p className="footer-error" role="alert">
-                      {myOrdersError}
-                    </p>
-                  )}
-                  {!myOrdersLoading && myOrders.length === 0 && (
-                    <p className="page-desc" style={{ marginTop: 0 }}>
-                      Bạn chưa có đơn hàng nào gắn với tài khoản này. Các đơn đặt
-                      khi đăng nhập sẽ hiển thị tự động tại đây.
-                    </p>
-                  )}
-                  {myOrders.map((order) => renderOrderCard(order, 'my'))}
-                </div>
-              )}
-
-              {memberTab === 'profile' && (
-                <form onSubmit={handleSaveProfile} noValidate>
-                  <div className="checkout-field">
-                    <label
-                      htmlFor="profile-fullname"
-                      className="checkout-label-mono"
-                    >
-                      Họ và tên
-                    </label>
-                    <input
-                      id="profile-fullname"
-                      type="text"
-                      className="checkout-input"
-                      value={profileName}
-                      onChange={(e) => setProfileName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="checkout-field">
-                    <label
-                      htmlFor="profile-phone"
-                      className="checkout-label-mono"
-                    >
-                      Số điện thoại mặc định
-                    </label>
-                    <input
-                      id="profile-phone"
-                      type="tel"
-                      className="checkout-input"
-                      placeholder="0909 123 456"
-                      value={profilePhone}
-                      onChange={(e) => setProfilePhone(e.target.value)}
-                    />
-                  </div>
-                  <div className="checkout-field">
-                    <label
-                      htmlFor="profile-address"
-                      className="checkout-label-mono"
-                    >
-                      Địa chỉ giao hàng mặc định
-                    </label>
-                    <input
-                      id="profile-address"
-                      type="text"
-                      className="checkout-input"
-                      placeholder="Số nhà, đường, quận/huyện, tỉnh/TP"
-                      value={profileAddress}
-                      onChange={(e) => setProfileAddress(e.target.value)}
-                    />
-                  </div>
-                  {authError && (
-                    <p className="footer-error" role="alert">
-                      {authError}
-                    </p>
-                  )}
-                  {profileNotice && (
-                    <p className="footer-subscribed" role="status">
-                      {profileNotice}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    className="drawer-checkout-btn"
-                    style={{ marginTop: 10 }}
-                    disabled={profileSaving}
-                  >
-                    {profileSaving ? 'ĐANG LƯU…' : 'LƯU HỒ SƠ'}
-                  </button>
-                </form>
-              )}
-
-              {memberTab === 'lookup' && renderOrderLookupPanel()}
-            </>
-          ) : (
-            <>
               <div className="auth-tabs" role="tablist">
                 <button
                   type="button"
@@ -683,6 +483,7 @@ export function UtilityModals({
                     setGuestTab('login');
                     setAuthError(null);
                   }}
+                  data-testid="auth-tab-login"
                 >
                   Đăng nhập
                 </button>
@@ -695,6 +496,7 @@ export function UtilityModals({
                     setGuestTab('register');
                     setAuthError(null);
                   }}
+                  data-testid="auth-tab-register"
                 >
                   Đăng ký
                 </button>
@@ -707,143 +509,416 @@ export function UtilityModals({
                     setGuestTab('lookup');
                     setAuthError(null);
                   }}
+                  data-testid="auth-tab-lookup"
                 >
                   Tra cứu đơn
                 </button>
               </div>
 
-              {guestTab === 'login' && (
-                <form onSubmit={handleLogin} noValidate>
-                  <div className="checkout-field">
-                    <label htmlFor="login-email" className="checkout-label-mono">
-                      Email
-                    </label>
-                    <input
-                      id="login-email"
-                      type="email"
-                      className="checkout-input"
-                      placeholder="collector@studio.com"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="checkout-field">
-                    <label
-                      htmlFor="login-password"
-                      className="checkout-label-mono"
-                    >
-                      Mật khẩu
-                    </label>
-                    <input
-                      id="login-password"
-                      type="password"
-                      className="checkout-input"
-                      placeholder="••••••••"
-                      value={authPassword}
-                      onChange={(e) => setAuthPassword(e.target.value)}
-                      required
-                    />
-                  </div>
-                  {authError && (
-                    <p className="footer-error" role="alert">
-                      {authError}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    className="drawer-checkout-btn"
-                    style={{ marginTop: 10 }}
-                    disabled={authSubmitting}
-                    data-testid="auth-login-submit"
+              <AnimatePresence mode="wait">
+                {guestTab === 'login' && (
+                  <motion.form
+                    key="login-form"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    onSubmit={handleLogin}
+                    noValidate
+                    className="auth-form-body"
                   >
-                    {authSubmitting ? 'ĐANG ĐĂNG NHẬP…' : 'ĐĂNG NHẬP →'}
-                  </button>
-                </form>
-              )}
-
-              {guestTab === 'register' && (
-                <form onSubmit={handleRegister} noValidate>
-                  <div className="checkout-field">
-                    <label htmlFor="reg-name" className="checkout-label-mono">
-                      Họ và tên *
-                    </label>
-                    <input
-                      id="reg-name"
-                      type="text"
-                      className="checkout-input"
-                      placeholder="Nguyễn Minh Anh"
-                      value={authName}
-                      onChange={(e) => setAuthName(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="checkout-field">
-                    <label htmlFor="reg-email" className="checkout-label-mono">
-                      Email *
-                    </label>
-                    <input
-                      id="reg-email"
-                      type="email"
-                      className="checkout-input"
-                      placeholder="collector@studio.com"
-                      value={authEmail}
-                      onChange={(e) => setAuthEmail(e.target.value)}
-                      required
-                    />
-                  </div>
-                  <div className="checkout-row-2">
+                    <p className="auth-subtitle">
+                      Đăng nhập để đồng bộ tranh đã lưu, theo dõi đơn hàng và điền nhanh thông tin giao nhận.
+                    </p>
                     <div className="checkout-field">
-                      <label htmlFor="reg-phone" className="checkout-label-mono">
-                        Số điện thoại
+                      <label htmlFor="login-email" className="checkout-label-mono">
+                        Email
                       </label>
                       <input
-                        id="reg-phone"
-                        type="tel"
-                        className="checkout-input"
-                        placeholder="0909 123 456"
-                        value={authPhone}
-                        onChange={(e) => setAuthPhone(e.target.value)}
+                        id="login-email"
+                        type="email"
+                        className="checkout-input auth-input"
+                        placeholder="ban@zestwell.vn"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        required
                       />
                     </div>
                     <div className="checkout-field">
                       <label
-                        htmlFor="reg-password"
+                        htmlFor="login-password"
                         className="checkout-label-mono"
                       >
-                        Mật khẩu (≥ 6 ký tự) *
+                        Mật khẩu
+                      </label>
+                      <div className="auth-password-wrap">
+                        <input
+                          id="login-password"
+                          type={showPassword ? 'text' : 'password'}
+                          className="checkout-input auth-input auth-input-password"
+                          placeholder="Nhập mật khẩu của bạn"
+                          value={authPassword}
+                          onChange={(e) => setAuthPassword(e.target.value)}
+                          required
+                        />
+                        <button
+                          type="button"
+                          className="auth-eye-btn"
+                          onClick={() => setShowPassword((v) => !v)}
+                          aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                        >
+                          {showPassword ? (
+                            <EyeOff className="h-4 w-4" />
+                          ) : (
+                            <Eye className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+                    </div>
+                    {authError && (
+                      <p className="footer-error" role="alert">
+                        {authError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className="drawer-checkout-btn auth-submit-btn"
+                      disabled={authSubmitting}
+                      data-testid="auth-login-submit"
+                    >
+                      {authSubmitting ? 'ĐANG ĐĂNG NHẬP…' : 'ĐĂNG NHẬP →'}
+                    </button>
+
+                    <div className="auth-switch-hint">
+                      Chưa có tài khoản sưu tầm?{' '}
+                      <button
+                        type="button"
+                        className="auth-switch-link"
+                        onClick={() => {
+                          setGuestTab('register');
+                          setAuthError(null);
+                        }}
+                      >
+                        Đăng ký ngay
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+
+                {guestTab === 'register' && (
+                  <motion.form
+                    key="register-form"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                    onSubmit={handleRegister}
+                    noValidate
+                    className="auth-form-body"
+                  >
+                    <p className="auth-subtitle">
+                      Trở thành thành viên Zestwell để lưu giữ tác phẩm yêu thích và nhận ưu đãi ấn bản mới.
+                    </p>
+                    <div className="checkout-field">
+                      <label htmlFor="reg-name" className="checkout-label-mono">
+                        Họ và tên *
                       </label>
                       <input
-                        id="reg-password"
-                        type="password"
-                        className="checkout-input"
-                        placeholder="••••••••"
-                        value={authPassword}
-                        onChange={(e) => setAuthPassword(e.target.value)}
+                        id="reg-name"
+                        type="text"
+                        className="checkout-input auth-input"
+                        placeholder="Nguyễn Minh Anh"
+                        value={authName}
+                        onChange={(e) => setAuthName(e.target.value)}
                         required
                       />
                     </div>
-                  </div>
-                  {authError && (
-                    <p className="footer-error" role="alert">
-                      {authError}
-                    </p>
-                  )}
-                  <button
-                    type="submit"
-                    className="drawer-checkout-btn"
-                    style={{ marginTop: 10 }}
-                    disabled={authSubmitting}
-                    data-testid="auth-register-submit"
-                  >
-                    {authSubmitting ? 'ĐANG TẠO TÀI KHOẢN…' : 'TẠO TÀI KHOẢN →'}
-                  </button>
-                </form>
-              )}
+                    <div className="checkout-field">
+                      <label htmlFor="reg-email" className="checkout-label-mono">
+                        Email *
+                      </label>
+                      <input
+                        id="reg-email"
+                        type="email"
+                        className="checkout-input auth-input"
+                        placeholder="ban@zestwell.vn"
+                        value={authEmail}
+                        onChange={(e) => setAuthEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+                    <div className="checkout-row-2">
+                      <div className="checkout-field">
+                        <label htmlFor="reg-phone" className="checkout-label-mono">
+                          Số điện thoại
+                        </label>
+                        <input
+                          id="reg-phone"
+                          type="tel"
+                          className="checkout-input auth-input"
+                          placeholder="0909 123 456"
+                          value={authPhone}
+                          onChange={(e) => setAuthPhone(e.target.value)}
+                        />
+                      </div>
+                      <div className="checkout-field">
+                        <label
+                          htmlFor="reg-password"
+                          className="checkout-label-mono"
+                        >
+                          Mật khẩu (≥ 6 ký tự) *
+                        </label>
+                        <div className="auth-password-wrap">
+                          <input
+                            id="reg-password"
+                            type={showPassword ? 'text' : 'password'}
+                            className="checkout-input auth-input auth-input-password"
+                            placeholder="••••••••"
+                            value={authPassword}
+                            onChange={(e) => setAuthPassword(e.target.value)}
+                            required
+                          />
+                          <button
+                            type="button"
+                            className="auth-eye-btn"
+                            onClick={() => setShowPassword((v) => !v)}
+                            aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+                          >
+                            {showPassword ? (
+                              <EyeOff className="h-4 w-4" />
+                            ) : (
+                              <Eye className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+                      </div>
+                    </div>
+                    {authError && (
+                      <p className="footer-error" role="alert">
+                        {authError}
+                      </p>
+                    )}
+                    <button
+                      type="submit"
+                      className="drawer-checkout-btn auth-submit-btn"
+                      disabled={authSubmitting}
+                      data-testid="auth-register-submit"
+                    >
+                      {authSubmitting ? 'ĐANG TẠO TÀI KHOẢN…' : 'TẠO TÀI KHOẢN →'}
+                    </button>
 
-              {guestTab === 'lookup' && renderOrderLookupPanel()}
-            </>
+                    <div className="auth-switch-hint">
+                      Đã có tài khoản?{' '}
+                      <button
+                        type="button"
+                        className="auth-switch-link"
+                        onClick={() => {
+                          setGuestTab('login');
+                          setAuthError(null);
+                        }}
+                      >
+                        Đăng nhập
+                      </button>
+                    </div>
+                  </motion.form>
+                )}
+
+                {guestTab === 'lookup' && (
+                  <motion.div
+                    key="lookup-form"
+                    initial={{ opacity: 0, x: 14 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    exit={{ opacity: 0, x: -14 }}
+                    transition={{ duration: 0.2 }}
+                  >
+                    {renderOrderLookupPanel()}
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          </motion.div>
+        </div>
+      );
+    }
+
+    return (
+      <div
+        className="modal-scrim"
+        onClick={onCloseSection}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Hồ sơ nhà sưu tầm & Tra cứu đơn hàng"
+      >
+        <div
+          className="modal-card order-lookup-modal"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="modal-head">
+            <h2 className="modal-heading">Hồ sơ nhà sưu tầm</h2>
+            <button
+              type="button"
+              className="drawer-close"
+              onClick={onCloseSection}
+              aria-label="Đóng tài khoản"
+            >
+              ×
+            </button>
+          </div>
+
+          <div className="account-header-bar">
+            <div>
+              <div className="drawer-item-title" data-testid="auth-user-name">
+                {user.fullName}
+              </div>
+              <div className="drawer-item-artist">
+                {user.email} · {savedPrintIds.length} tranh đã lưu
+              </div>
+            </div>
+            <button
+              type="button"
+              className="chip-btn"
+              onClick={() => {
+                logout();
+                setMyOrders([]);
+                setGuestTab('login');
+              }}
+              data-testid="auth-logout-btn"
+            >
+              ĐĂNG XUẤT
+            </button>
+          </div>
+
+          <div className="auth-tabs" role="tablist">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={memberTab === 'orders'}
+              className={`auth-tab-btn ${memberTab === 'orders' ? 'is-active' : ''}`}
+              onClick={() => {
+                setMemberTab('orders');
+                loadMyOrders();
+              }}
+            >
+              Đơn hàng của tôi ({myOrders.length})
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={memberTab === 'profile'}
+              className={`auth-tab-btn ${memberTab === 'profile' ? 'is-active' : ''}`}
+              onClick={() => {
+                setMemberTab('profile');
+                setProfileNotice(null);
+                setAuthError(null);
+              }}
+            >
+              Hồ sơ
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={memberTab === 'lookup'}
+              className={`auth-tab-btn ${memberTab === 'lookup' ? 'is-active' : ''}`}
+              onClick={() => setMemberTab('lookup')}
+            >
+              Tra cứu mã
+            </button>
+          </div>
+
+          {memberTab === 'orders' && (
+            <div className="my-orders-list" data-testid="my-orders-list">
+              {myOrdersLoading && (
+                <p className="page-desc" style={{ marginTop: 0 }}>
+                  Đang tải lịch sử đơn hàng…
+                </p>
+              )}
+              {myOrdersError && (
+                <p className="footer-error" role="alert">
+                  {myOrdersError}
+                </p>
+              )}
+              {!myOrdersLoading && myOrders.length === 0 && (
+                <p className="page-desc" style={{ marginTop: 0 }}>
+                  Bạn chưa có đơn hàng nào gắn với tài khoản này. Các đơn đặt
+                  khi đăng nhập sẽ hiển thị tự động tại đây.
+                </p>
+              )}
+              {myOrders.map((order) => renderOrderCard(order, 'my'))}
+            </div>
           )}
+
+          {memberTab === 'profile' && (
+            <form onSubmit={handleSaveProfile} noValidate>
+              <div className="checkout-field">
+                <label
+                  htmlFor="profile-fullname"
+                  className="checkout-label-mono"
+                >
+                  Họ và tên
+                </label>
+                <input
+                  id="profile-fullname"
+                  type="text"
+                  className="checkout-input"
+                  value={profileName}
+                  onChange={(e) => setProfileName(e.target.value)}
+                  required
+                />
+              </div>
+              <div className="checkout-field">
+                <label
+                  htmlFor="profile-phone"
+                  className="checkout-label-mono"
+                >
+                  Số điện thoại mặc định
+                </label>
+                <input
+                  id="profile-phone"
+                  type="tel"
+                  className="checkout-input"
+                  placeholder="0909 123 456"
+                  value={profilePhone}
+                  onChange={(e) => setProfilePhone(e.target.value)}
+                />
+              </div>
+              <div className="checkout-field">
+                <label
+                  htmlFor="profile-address"
+                  className="checkout-label-mono"
+                >
+                  Địa chỉ giao hàng mặc định
+                </label>
+                <input
+                  id="profile-address"
+                  type="text"
+                  className="checkout-input"
+                  placeholder="Số nhà, đường, quận/huyện, tỉnh/TP"
+                  value={profileAddress}
+                  onChange={(e) => setProfileAddress(e.target.value)}
+                />
+              </div>
+              {authError && (
+                <p className="footer-error" role="alert">
+                  {authError}
+                </p>
+              )}
+              {profileNotice && (
+                <p className="footer-subscribed" role="status">
+                  {profileNotice}
+                </p>
+              )}
+              <button
+                type="submit"
+                className="drawer-checkout-btn"
+                style={{ marginTop: 10 }}
+                disabled={profileSaving}
+              >
+                {profileSaving ? 'ĐANG LƯU…' : 'LƯU HỒ SƠ'}
+              </button>
+            </form>
+          )}
+
+          {memberTab === 'lookup' && renderOrderLookupPanel()}
         </div>
       </div>
     );

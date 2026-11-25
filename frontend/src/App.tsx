@@ -170,6 +170,10 @@ function GalleryApp() {
       <GalleryHud
         isHidden={activeView !== 'gallery'}
         isFocused={focusedPrintId !== null}
+        focusedPlaque={sceneControls.focusedPlaque}
+        prints={prints}
+        currencies={currencies}
+        currency={currency}
         activeMode={activeView === 'list' ? 'list' : 'gallery'}
         pill={pill}
         onPrev={() => sceneControls.step(-1)}

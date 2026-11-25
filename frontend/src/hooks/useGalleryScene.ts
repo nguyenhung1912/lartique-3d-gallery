@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import {
+  FocusedPlaqueState,
   GallerySceneController,
   PillState,
   ProjectedRect,
@@ -33,6 +34,8 @@ export function useGalleryScene({
   const sceneRef = useRef<GallerySceneController | null>(null);
 
   const [introReady, setIntroReady] = useState(false);
+  const [focusedPlaque, setFocusedPlaque] =
+    useState<FocusedPlaqueState | null>(null);
   const debugSceneRef = useRef<SceneDebugState>({
     mode: 'intro',
     theta: 0.14,
@@ -75,6 +78,9 @@ export function useGalleryScene({
     const controller = new GallerySceneController(container, {
       onFocusChange: (id) => {
         callbacksRef.current.onFocusChange(id);
+      },
+      onFocusedPlaqueChange: (plaque) => {
+        setFocusedPlaque(plaque);
       },
       onOpenPrint: (id, rect) => {
         callbacksRef.current.onOpenPrint(id, rect);
@@ -173,6 +179,7 @@ export function useGalleryScene({
     galleryContainerRef,
     sceneRef,
     introReady,
+    focusedPlaque,
     debugScene: debugSceneRef.current,
     step: (dir: 1 | -1) => sceneRef.current?.step(dir),
     stepBack: () => sceneRef.current?.stepBack(),

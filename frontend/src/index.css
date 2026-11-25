@@ -2516,3 +2516,41 @@ footer.site-footer {
   flex-direction: column;
   gap: 12px;
 }
+
+/* ======================== CRISP NATIVE DOM PLAQUE (FOCUSED 3D PRINT) ======================== */
+.focused-dom-plaque {
+  position: fixed;
+  z-index: 19;
+  pointer-events: none;
+  padding: 6px 12px 8px 0;
+  color: var(--ink);
+  animation: navFadeIn 180ms ease-out both;
+}
+
+.focused-dom-artist {
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 18px;
+  line-height: 1.25;
+  color: #120f1c;
+  letter-spacing: -0.01em;
+}
+
+.focused-dom-title {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 15.5px;
+  line-height: 1.35;
+  color: #1a1726;
+}
+
+.focused-dom-meta {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-weight: 600;
+  font-size: 12.5px;
+  letter-spacing: 0.04em;
+  color: #4a445e;
+  font-variant-numeric: tabular-nums;
+}

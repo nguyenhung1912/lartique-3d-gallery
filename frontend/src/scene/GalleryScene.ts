@@ -50,8 +50,16 @@ export interface PillState {
   y: number;
 }
 
+export interface FocusedPlaqueState {
+  printId: number;
+  left: number;
+  top: number;
+  width: number;
+}
+
 export interface GallerySceneCallbacks {
   onFocusChange: (focusedPrintId: number | null) => void;
+  onFocusedPlaqueChange?: (plaque: FocusedPlaqueState | null) => void;
   onOpenPrint: (printId: number, rect: ProjectedRect) => void;
   onPillChange: (pill: PillState) => void;
   onCursorChange: (cursor: 'grab' | 'grabbing' | 'pointer') => void;
@@ -140,9 +148,8 @@ function createRadialTexture(
   return tex;
 }
 
-const LABEL_CANVAS_SCALE = 2.4;
-const LABEL_LOGICAL_W = 640;
-const LABEL_LOGICAL_H = 270;
+const LABEL_CANVAS_W = 2048;
+const LABEL_CANVAS_H = 512;
 
 function createLabelCanvas(printId: number): {
   canvas: HTMLCanvasElement;
@@ -150,28 +157,28 @@ function createLabelCanvas(printId: number): {
 } {
   const print = PRINTS[printId];
   const canvas = document.createElement('canvas');
-  canvas.width = Math.round(LABEL_LOGICAL_W * LABEL_CANVAS_SCALE);
-  canvas.height = Math.round(LABEL_LOGICAL_H * LABEL_CANVAS_SCALE);
+  canvas.width = LABEL_CANVAS_W;
+  canvas.height = LABEL_CANVAS_H;
 
   const redraw = () => {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-    ctx.setTransform(LABEL_CANVAS_SCALE, 0, 0, LABEL_CANVAS_SCALE, 0, 0);
-    ctx.clearRect(0, 0, LABEL_LOGICAL_W, LABEL_LOGICAL_H);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, LABEL_CANVAS_W, LABEL_CANVAS_H);
     ctx.textBaseline = 'alphabetic';
 
     ctx.globalAlpha = 1;
-    ctx.fillStyle = '#120F1C';
-    ctx.font = '700 58px "Be Vietnam Pro", -apple-system, sans-serif';
-    ctx.fillText(print.artist, 24, 82);
+    ctx.fillStyle = '#0D0B14';
+    ctx.font = '700 132px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(print.artist, 40, 160);
 
-    ctx.fillStyle = '#1A1726';
-    ctx.font = '600 46px "Be Vietnam Pro", -apple-system, sans-serif';
-    ctx.fillText(print.title, 24, 152);
+    ctx.fillStyle = '#181524';
+    ctx.font = '600 108px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(print.title, 40, 304);
 
     ctx.fillStyle = '#332E47';
-    ctx.font = '600 34px "Be Vietnam Pro", -apple-system, sans-serif';
-    ctx.fillText(`${print.year} · BẢN IN`, 24, 218);
+    ctx.font = '600 76px "Be Vietnam Pro", -apple-system, sans-serif';
+    ctx.fillText(`${print.year} · BẢN IN`, 40, 424);
   };
 
   redraw();
@@ -223,6 +230,8 @@ export class GallerySceneController {
 
   private printMeshes: THREE.Mesh[] = [];
   private outerMeshes: THREE.Mesh[] = [];
+  private printToLabelMesh = new Map<THREE.Mesh, THREE.Mesh>();
+  private hiddenLabelMesh: THREE.Mesh | null = null;
   private printMaterials: THREE.MeshBasicMaterial[] = [];
   private labelTextures: THREE.CanvasTexture[] = [];
   private labelRedraws: Array<() => void> = [];
@@ -447,8 +456,8 @@ export class GallerySceneController {
     const frameMat = new THREE.MeshBasicMaterial({ color: 0xd3aa72 });
 
     const printGeo = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
-    const labelW = 1.12;
-    const labelH = (labelW * LABEL_LOGICAL_H) / LABEL_LOGICAL_W;
+    const labelW = 1.32;
+    const labelH = (labelW * LABEL_CANVAS_H) / LABEL_CANVAS_W;
     const labelGeo = new THREE.PlaneGeometry(labelW, labelH);
 
     this.disposables.push(
@@ -476,7 +485,7 @@ export class GallerySceneController {
       lTex.colorSpace = THREE.SRGBColorSpace;
       lTex.anisotropy = maxAniso;
       lTex.generateMipmaps = true;
-      lTex.minFilter = THREE.LinearMipmapLinearFilter;
+      lTex.minFilter = THREE.LinearMipmapNearestFilter;
       lTex.magFilter = THREE.LinearFilter;
       this.labelTextures.push(lTex);
       this.labelRedraws.push(redraw);
@@ -526,8 +535,8 @@ export class GallerySceneController {
 
       const label = new THREE.Mesh(labelGeo, labelMaterials[printId]);
       label.position.set(
-        -PRINT_W / 2 + labelW / 2 - 0.04,
-        PRINT_Y - PRINT_H / 2 - 0.44,
+        -PRINT_W / 2 + labelW / 2 - 0.03,
+        PRINT_Y - PRINT_H / 2 - 0.36,
         0.025,
       );
       label.renderOrder = 3;
@@ -535,6 +544,7 @@ export class GallerySceneController {
       group.add(halo, shadow, frame, printMesh, label);
       this.scene.add(group);
       this.printMeshes.push(printMesh);
+      this.printToLabelMesh.set(printMesh, label);
       if (wall === 'outer') {
         this.outerMeshes[slotIndex] = printMesh;
       }
@@ -663,9 +673,11 @@ export class GallerySceneController {
     this.isOverlayOpen = open;
     if (open) {
       this.callbacks.onPillChange({ visible: false, x: 0, y: 0 });
+      this.clearFocusedDomPlaque();
     } else {
       this.dirty = true;
       this.updateSmallScreenPill();
+      this.showFocusedDomPlaque();
       this.requestRender();
     }
   }
@@ -696,6 +708,7 @@ export class GallerySceneController {
     const walkOffset = getWalkOffset(this.isPortraitSmall);
     const destTh = this.pose.th + walkOffset;
     this.targetTh = destTh;
+    this.clearFocusedDomPlaque();
     this.focusedMesh = null;
     this.callbacks.onFocusChange(null);
     this.callbacks.onPillChange({ visible: false, x: 0, y: 0 });
@@ -717,6 +730,7 @@ export class GallerySceneController {
   }
 
   public focusPrintMesh(mesh: THREE.Mesh) {
+    this.clearFocusedDomPlaque();
     const meta = mesh.userData as PrintMeshMeta;
     const targetAngle = shortestAngleCopy(meta.angle, this.pose.th);
     const dest = getFocusPose(meta.wall, targetAngle, this.isPortraitSmall);
@@ -729,6 +743,7 @@ export class GallerySceneController {
       this.mode = 'focused';
       this.applyCameraPose(this.pose);
       this.updateSmallScreenPill();
+      this.showFocusedDomPlaque();
     } else {
       this.glideFrom = { ...this.pose };
       this.glideTo = dest;
@@ -796,6 +811,42 @@ export class GallerySceneController {
       width: Math.max(10, maxX - minX),
       height: Math.max(10, maxY - minY),
     };
+  }
+
+  private clearFocusedDomPlaque() {
+    if (this.hiddenLabelMesh) {
+      this.hiddenLabelMesh.visible = true;
+      this.hiddenLabelMesh = null;
+      this.dirty = true;
+    }
+    this.callbacks.onFocusedPlaqueChange?.(null);
+  }
+
+  private showFocusedDomPlaque() {
+    if (this.isOverlayOpen || !this.focusedMesh || this.mode !== 'focused') {
+      this.clearFocusedDomPlaque();
+      return;
+    }
+
+    const meta = this.focusedMesh.userData as PrintMeshMeta;
+    const rect = this.getProjectedRect(this.focusedMesh);
+
+    if (this.hiddenLabelMesh && this.hiddenLabelMesh !== this.printToLabelMesh.get(this.focusedMesh)) {
+      this.hiddenLabelMesh.visible = true;
+    }
+    const labelMesh = this.printToLabelMesh.get(this.focusedMesh) ?? null;
+    if (labelMesh) {
+      labelMesh.visible = false;
+      this.hiddenLabelMesh = labelMesh;
+      this.dirty = true;
+    }
+
+    this.callbacks.onFocusedPlaqueChange?.({
+      printId: meta.printId,
+      left: Math.round(rect.left),
+      top: Math.round(rect.top + rect.height + 16),
+      width: Math.round(rect.width),
+    });
   }
 
   private updateSmallScreenPill() {
@@ -1015,6 +1066,7 @@ export class GallerySceneController {
       );
       this.applyCameraPose(this.pose);
       this.updateSmallScreenPill();
+      this.showFocusedDomPlaque();
     }
 
     this.dirty = true;
@@ -1121,6 +1173,7 @@ export class GallerySceneController {
         if (this.mode === 'glideToFocus') {
           this.mode = 'focused';
           this.updateSmallScreenPill();
+          this.showFocusedDomPlaque();
         } else {
           this.mode = 'walk';
         }

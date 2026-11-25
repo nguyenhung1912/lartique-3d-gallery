@@ -1,10 +1,17 @@
 import React from 'react';
-import { PillState } from '../../scene/GalleryScene';
+import { CurrencyRateMap } from '../../context/ShopContext';
+import { CURRENCIES, CurrencyCode, PRINTS, PrintItem } from '../../data/prints';
+import { FocusedPlaqueState, PillState } from '../../scene/GalleryScene';
+import { formatMoney } from '../../utils/galleryMath';
 import { ArrowLeftIcon, ArrowRightIcon } from '../common/Icons';
 
 interface GalleryHudProps {
   isHidden: boolean;
   isFocused: boolean;
+  focusedPlaque?: FocusedPlaqueState | null;
+  prints?: readonly PrintItem[];
+  currencies?: CurrencyRateMap;
+  currency?: CurrencyCode;
   activeMode: 'gallery' | 'list';
   pill: PillState;
   onPrev: () => void;
@@ -16,6 +23,10 @@ interface GalleryHudProps {
 export function GalleryHud({
   isHidden,
   isFocused,
+  focusedPlaque = null,
+  prints = PRINTS,
+  currencies = CURRENCIES,
+  currency = 'VND',
   activeMode,
   pill,
   onPrev,
@@ -23,6 +34,11 @@ export function GalleryHud({
   onSelectGallery,
   onSelectList,
 }: GalleryHudProps) {
+  const focusedPrint = focusedPlaque
+    ? (prints.find((p) => p.id === focusedPlaque.printId) ??
+      PRINTS[focusedPlaque.printId] ??
+      null)
+    : null;
   const delayFor = (idx: number) =>
     ({ '--reveal-delay': `${250 + idx * 60}ms` }) as React.CSSProperties;
 
@@ -125,6 +141,25 @@ export function GalleryHud({
           </div>
         </div>
       </div>
+
+      {focusedPlaque && focusedPrint && !isHidden && (
+        <div
+          className="focused-dom-plaque"
+          style={{
+            left: `${focusedPlaque.left}px`,
+            top: `${focusedPlaque.top}px`,
+            maxWidth: `${Math.max(240, focusedPlaque.width + 40)}px`,
+          }}
+          data-testid="focused-dom-plaque"
+        >
+          <div className="focused-dom-artist">{focusedPrint.artist}</div>
+          <div className="focused-dom-title">{focusedPrint.title}</div>
+          <div className="focused-dom-meta">
+            {focusedPrint.year} · BẢN IN ·{' '}
+            {formatMoney(focusedPrint.price, currency, true, currencies)}
+          </div>
+        </div>
+      )}
 
       <div
         className={`open-pill ${pill.visible && !isHidden ? 'is-visible' : ''}`}

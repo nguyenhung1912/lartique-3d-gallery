@@ -484,7 +484,8 @@ main#gallery.cursor-pointer {
   font-size: 1.06em;
   letter-spacing: -0.015em;
   text-transform: none;
-  padding: 0.06em 0.08em 0.04em 0.02em;
+  padding: 0.08em 0.14em 0.06em 0.16em;
+  margin-left: -0.1em;
   background: linear-gradient(
     125deg,
     #1A1726 0%,

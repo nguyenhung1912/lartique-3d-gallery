@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
+import { Menu, X } from 'lucide-react';
 import { CurrencyRateMap } from '../../context/ShopContext';
 import {
   CURRENCIES,
@@ -67,7 +68,25 @@ export function NavBar({
   onOpenSection,
 }: NavBarProps) {
   const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const categoryMenuRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (searchExpanded) {
+      setMobileMenuOpen(false);
+    }
+  }, [searchExpanded]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   useEffect(() => {
     if (!categoryMenuOpen) return;
@@ -309,7 +328,171 @@ export function NavBar({
             </span>
           )}
         </button>
+
+        <button
+          type="button"
+          className="nav-icon-btn nav-mobile-menu-btn"
+          onClick={() => setMobileMenuOpen((open) => !open)}
+          aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+          aria-expanded={mobileMenuOpen}
+          data-testid="mobile-menu-trigger"
+        >
+          {mobileMenuOpen ? (
+            <X className="h-5 w-5" strokeWidth={2} />
+          ) : (
+            <Menu className="h-5 w-5" strokeWidth={2} />
+          )}
+        </button>
       </div>
+
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <>
+            <motion.div
+              key="mobile-nav-scrim"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="mobile-nav-scrim"
+              onClick={() => setMobileMenuOpen(false)}
+              aria-hidden="true"
+            />
+            <motion.nav
+              key="mobile-nav-panel"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -10 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              className="mobile-nav-panel"
+              aria-label="Menu di động Zestwell"
+              data-testid="mobile-nav-panel"
+            >
+              <div className="mobile-nav-section">
+                <div className="mobile-nav-label">Khám phá</div>
+                <div className="mobile-nav-links-grid">
+                  <button
+                    type="button"
+                    className={`mobile-nav-link ${activeView === 'gallery' ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onGoGallery();
+                    }}
+                  >
+                    Phòng triển lãm 3D
+                  </button>
+                  <button
+                    type="button"
+                    className={`mobile-nav-link ${
+                      activeView === 'list' && selectedCategory === 'all'
+                        ? 'is-active'
+                        : ''
+                    }`}
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onGoList('all');
+                    }}
+                  >
+                    Cửa hàng ({prints.length})
+                  </button>
+                </div>
+              </div>
+
+              <div className="mobile-nav-section">
+                <div className="mobile-nav-label">Danh mục tác phẩm</div>
+                <div className="mobile-nav-cat-list">
+                  {PRINT_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat.id}
+                      type="button"
+                      className={`mobile-nav-cat-chip ${
+                        activeView === 'list' && selectedCategory === cat.id
+                          ? 'is-active'
+                          : ''
+                      }`}
+                      onClick={() => {
+                        setMobileMenuOpen(false);
+                        onSelectCategory(cat.id);
+                      }}
+                    >
+                      <span>{cat.label}</span>
+                      <span className="mobile-nav-cat-count">
+                        {countByCategory(cat.id)}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="mobile-nav-section">
+                <div className="mobile-nav-label">Tiện ích &amp; Studio</div>
+                <div className="mobile-nav-util-row">
+                  <button
+                    type="button"
+                    className="mobile-nav-util-btn"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenSection('account');
+                    }}
+                  >
+                    {userFullName ? `Tài khoản: ${userFullName}` : 'Đăng nhập / Tra cứu'}
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-nav-util-btn"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenSection('saved');
+                    }}
+                  >
+                    Đã lưu ({savedCount})
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-nav-util-btn"
+                    onClick={onCycleCurrency}
+                  >
+                    Tiền tệ: {currency}
+                  </button>
+                </div>
+
+                <div className="mobile-nav-secondary-row">
+                  <button
+                    type="button"
+                    className="mobile-nav-secondary-link"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenSection('info');
+                    }}
+                  >
+                    Giới thiệu
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-nav-secondary-link"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenSection('auctions');
+                    }}
+                  >
+                    Đấu giá
+                  </button>
+                  <button
+                    type="button"
+                    className="mobile-nav-secondary-link"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onOpenSection('help');
+                    }}
+                  >
+                    Hỗ trợ
+                  </button>
+                </div>
+              </div>
+            </motion.nav>
+          </>
+        )}
+      </AnimatePresence>
     </header>
   );
 }

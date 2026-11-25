@@ -39,8 +39,19 @@ export function ExpandingSearchDock({
 }: ExpandingSearchDockProps) {
   const [internalExpanded, setInternalExpanded] = useState(false);
   const [query, setQuery] = useState('');
+  const [isMobileViewport, setIsMobileViewport] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 820 : false,
+  );
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputRef = useRef<HTMLInputElement | null>(null);
+
+  useEffect(() => {
+    const mql = window.matchMedia('(max-width: 819px)');
+    const sync = () => setIsMobileViewport(mql.matches);
+    sync();
+    mql.addEventListener?.('change', sync);
+    return () => mql.removeEventListener?.('change', sync);
+  }, []);
 
   const isExpanded =
     controlledExpanded !== undefined ? controlledExpanded : internalExpanded;
@@ -131,7 +142,25 @@ export function ExpandingSearchDock({
   };
 
   return (
-    <div ref={containerRef} className="search-dock-wrap relative">
+    <div
+      ref={containerRef}
+      className={`search-dock-wrap relative ${isExpanded ? 'is-expanded' : ''}`}
+    >
+      <AnimatePresence>
+        {isExpanded && isMobileViewport && (
+          <motion.div
+            key="mobile-scrim"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="search-dock-mobile-scrim"
+            onClick={handleCollapse}
+            aria-hidden="true"
+          />
+        )}
+      </AnimatePresence>
+
       <AnimatePresence mode="wait">
         {!isExpanded ? (
           <motion.button
@@ -152,12 +181,24 @@ export function ExpandingSearchDock({
         ) : (
           <motion.form
             key="input"
-            initial={{ width: 40, opacity: 0 }}
-            animate={{ width: 300, opacity: 1 }}
-            exit={{ width: 40, opacity: 0 }}
+            initial={
+              isMobileViewport
+                ? { opacity: 0, y: -8, scale: 0.96 }
+                : { width: 40, opacity: 0 }
+            }
+            animate={
+              isMobileViewport
+                ? { opacity: 1, y: 0, scale: 1 }
+                : { width: 300, opacity: 1 }
+            }
+            exit={
+              isMobileViewport
+                ? { opacity: 0, y: -8, scale: 0.96 }
+                : { width: 40, opacity: 0 }
+            }
             transition={{
               type: 'spring',
-              stiffness: 300,
+              stiffness: 320,
               damping: 30,
             }}
             onSubmit={handleSubmit}

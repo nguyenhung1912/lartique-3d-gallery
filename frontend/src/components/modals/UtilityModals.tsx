@@ -409,12 +409,16 @@ export function UtilityModals({
               </div>
               <dl className="qr-transfer-details">
                 <div className="qr-transfer-row">
+                  <dt>Ngân hàng</dt>
+                  <dd>VPBank</dd>
+                </div>
+                <div className="qr-transfer-row">
                   <dt>Người nhận</dt>
                   <dd>Võ Thị Thanh Tuyền</dd>
                 </div>
                 <div className="qr-transfer-row">
                   <dt>Số tài khoản</dt>
-                  <dd className="qr-mono-val">0961811634</dd>
+                  <dd className="qr-mono-val">250117997</dd>
                 </div>
                 <div className="qr-transfer-row">
                   <dt>Số tiền</dt>

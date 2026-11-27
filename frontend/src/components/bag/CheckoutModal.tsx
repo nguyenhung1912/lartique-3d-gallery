@@ -41,7 +41,7 @@ export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
   VIETQR: 'Chuyển khoản ngân hàng (VietQR)',
 };
 
-export const VIETQR_PAYMENT_IMAGE_URL = '/src/assets/vietqr-payment.jpg';
+export const VIETQR_PAYMENT_IMAGE_URL = '/src/assets/vietqr-payment.jpg?v=vpbank2';
 
 export function buildVietQrUrl(_orderCode?: string, _totalUsd?: number): string {
   return VIETQR_PAYMENT_IMAGE_URL;
@@ -313,12 +313,16 @@ export function CheckoutModal({
                     </div>
                     <dl className="qr-transfer-details">
                       <div className="qr-transfer-row">
+                        <dt>Ngân hàng</dt>
+                        <dd>VPBank</dd>
+                      </div>
+                      <div className="qr-transfer-row">
                         <dt>Người nhận</dt>
                         <dd>Võ Thị Thanh Tuyền</dd>
                       </div>
                       <div className="qr-transfer-row">
                         <dt>Số tài khoản</dt>
-                        <dd className="qr-mono-val">0961811634</dd>
+                        <dd className="qr-mono-val">250117997</dd>
                       </div>
                       <div className="qr-transfer-row">
                         <dt>Số tiền</dt>
@@ -478,7 +482,7 @@ export function CheckoutModal({
                     {
                       id: 'VIETQR' as const,
                       title: 'Chuyển khoản ngân hàng (VietQR)',
-                      desc: 'Quét mã VietQR / VNPAY nhanh chóng kèm nội dung chuyển khoản theo mã đơn hàng.',
+                      desc: 'Quét mã VietQR VPBank nhanh chóng kèm nội dung chuyển khoản theo mã đơn hàng.',
                     },
                     {
                       id: 'COD' as const,

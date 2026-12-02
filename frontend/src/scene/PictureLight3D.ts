@@ -1,0 +1,182 @@
+import * as THREE from 'three';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+
+export const GALLERY_LIGHT_GLB_URL = '/src/assets/models/Gallery_Light_Pro.glb';
+const BASE_FIXTURE_WIDTH_M = 0.94;
+const WARM_3000K_HEX = 0xffd28a;
+
+export interface PictureLightOptions {
+  /** Width of the artwork being lit, used to auto-scale the fixture. */
+  artworkWidth: number;
+  /** Height of the artwork being lit, used to size the 3000K light wash. */
+  artworkHeight: number;
+  /** Initial power state (default: true). */
+  initialOn?: boolean;
+}
+
+/**
+ * Creates a soft 3000K warm conical light-wash texture that simulates
+ * museum-grade gallery spotlighting over the painting without exceeding
+ * WebGL uniform limits or altering room-wide lighting.
+ */
+export function createWarm3000KWashTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 384;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Soft vertical + radial 3000K warm cone from top fixture downward
+  const grad = ctx.createRadialGradient(128, 72, 10, 128, 175, 195);
+  grad.addColorStop(0, 'rgba(255, 224, 160, 0.34)');
+  grad.addColorStop(0.35, 'rgba(255, 214, 140, 0.20)');
+  grad.addColorStop(0.7, 'rgba(255, 204, 122, 0.08)');
+  grad.addColorStop(1, 'rgba(255, 200, 115, 0)');
+
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+export class PictureLightInstance {
+  public readonly group: THREE.Group;
+  public readonly hitMeshes: THREE.Mesh[] = [];
+
+  private isOn: boolean;
+  private currentLevel: number;
+  private targetLevel: number;
+  private washMaterial: THREE.MeshBasicMaterial;
+  private emissiveMaterials: Array<{
+    mat: THREE.MeshStandardMaterial;
+    baseIntensity: number;
+  }> = [];
+
+  constructor(
+    templateScene: THREE.Group,
+    washGeo: THREE.PlaneGeometry,
+    washTex: THREE.CanvasTexture,
+    options: PictureLightOptions,
+  ) {
+    this.isOn = options.initialOn ?? true;
+    this.currentLevel = this.isOn ? 1 : 0;
+    this.targetLevel = this.currentLevel;
+
+    this.group = new THREE.Group();
+
+    const fixture = templateScene.clone(true);
+    const scale = (options.artworkWidth * 0.68) / BASE_FIXTURE_WIDTH_M;
+    fixture.scale.setScalar(scale);
+
+    fixture.traverse((obj) => {
+      if (!(obj instanceof THREE.Mesh)) return;
+      this.hitMeshes.push(obj);
+
+      const meshName = obj.name.toUpperCase();
+      const isLedOrSwitch =
+        meshName.includes('LED_DIFFUSER') ||
+        meshName.includes('SWITCH_INDICATOR');
+
+      if (!isLedOrSwitch) return;
+
+      const cloneMat = (m: THREE.Material): THREE.Material => {
+        if (m instanceof THREE.MeshStandardMaterial) {
+          const cloned = m.clone();
+          cloned.emissive.setHex(WARM_3000K_HEX);
+          const baseIntensity = meshName.includes('LED_DIFFUSER') ? 2.4 : 1.5;
+          cloned.emissiveIntensity = this.isOn ? baseIntensity : 0;
+          this.emissiveMaterials.push({ mat: cloned, baseIntensity });
+          return cloned;
+        }
+        return m;
+      };
+
+      if (Array.isArray(obj.material)) {
+        obj.material = obj.material.map(cloneMat);
+      } else if (obj.material) {
+        obj.material = cloneMat(obj.material);
+      }
+    });
+
+    this.washMaterial = new THREE.MeshBasicMaterial({
+      map: washTex,
+      transparent: true,
+      opacity: this.isOn ? 1 : 0,
+      depthWrite: false,
+      blending: THREE.AdditiveBlending,
+      fog: true,
+    });
+
+    const washMesh = new THREE.Mesh(washGeo, this.washMaterial);
+    washMesh.position.set(0, -options.artworkHeight * 0.54, 0.082);
+    washMesh.renderOrder = 4;
+
+    this.group.add(fixture, washMesh);
+  }
+
+  public getIsOn(): boolean {
+    return this.isOn;
+  }
+
+  public toggle(): boolean {
+    this.isOn = !this.isOn;
+    this.targetLevel = this.isOn ? 1 : 0;
+    return this.isOn;
+  }
+
+  /**
+   * Smoothly interpolates light wash and LED emissive intensity.
+   * Returns true while still animating.
+   */
+  public update(dt: number): boolean {
+    const diff = this.targetLevel - this.currentLevel;
+    if (Math.abs(diff) < 0.004) {
+      if (this.currentLevel !== this.targetLevel) {
+        this.currentLevel = this.targetLevel;
+        this.applyLevel(this.currentLevel);
+      }
+      return false;
+    }
+
+    const speed = Math.min(1, dt * 10);
+    this.currentLevel += diff * speed;
+    this.applyLevel(this.currentLevel);
+    return true;
+  }
+
+  private applyLevel(level: number) {
+    this.washMaterial.opacity = level;
+    for (const entry of this.emissiveMaterials) {
+      entry.mat.emissiveIntensity = entry.baseIntensity * level;
+    }
+  }
+
+  public dispose() {
+    this.washMaterial.dispose();
+    for (const entry of this.emissiveMaterials) {
+      entry.mat.dispose();
+    }
+  }
+}
+
+export class PictureLightLibrary {
+  private loader = new GLTFLoader();
+  private templatePromise: Promise<THREE.Group> | null = null;
+
+  public loadTemplate(): Promise<THREE.Group> {
+    if (!this.templatePromise) {
+      this.templatePromise = new Promise((resolve, reject) => {
+        this.loader.load(
+          GALLERY_LIGHT_GLB_URL,
+          (gltf) => resolve(gltf.scene),
+          undefined,
+          (err) => reject(err),
+        );
+      });
+    }
+    return this.templatePromise;
+  }
+}

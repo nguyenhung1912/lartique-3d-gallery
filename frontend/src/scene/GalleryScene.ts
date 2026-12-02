@@ -5,6 +5,11 @@ import {
   PRINTS,
 } from '../data/prints';
 import {
+  createWarm3000KWashTexture,
+  PictureLightInstance,
+  PictureLightLibrary,
+} from './PictureLight3D';
+import {
   CameraPose,
   computeSmoothWalkAngle,
   easeOutExpo,
@@ -48,6 +53,7 @@ export interface PillState {
   visible: boolean;
   x: number;
   y: number;
+  label?: string;
 }
 
 export interface FocusedPlaqueState {
@@ -226,7 +232,11 @@ export class GallerySceneController {
   private pointerNdc = new THREE.Vector2();
 
   private printMeshes: THREE.Mesh[] = [];
+  private printGroups: THREE.Group[] = [];
   private outerMeshes: THREE.Mesh[] = [];
+  private lampInstances: PictureLightInstance[] = [];
+  private lampHitMeshes: THREE.Mesh[] = [];
+  private meshToLamp = new Map<THREE.Mesh, PictureLightInstance>();
   private printToLabelMesh = new Map<THREE.Mesh, THREE.Mesh>();
   private hiddenLabelMesh: THREE.Mesh | null = null;
   private printMaterials: THREE.MeshBasicMaterial[] = [];
@@ -331,6 +341,7 @@ export class GallerySceneController {
 
     this.buildRoom();
     this.loadArtworkSheet();
+    this.loadPictureLights();
     this.applyCameraPose(this.pose);
 
     if (!this.isSoftwareGl) {
@@ -542,6 +553,7 @@ export class GallerySceneController {
 
       group.add(halo, shadow, frame, printMesh, label);
       this.scene.add(group);
+      this.printGroups.push(group);
       this.printMeshes.push(printMesh);
       this.printToLabelMesh.set(printMesh, label);
       if (wall === 'outer') {
@@ -710,6 +722,44 @@ export class GallerySceneController {
       undefined,
       () => loadDirect(),
     );
+  }
+
+  private loadPictureLights() {
+    const library = new PictureLightLibrary();
+    library
+      .loadTemplate()
+      .then((templateScene) => {
+        if (this.isDestroyed) return;
+
+        const washTex = createWarm3000KWashTexture();
+        const washGeo = new THREE.PlaneGeometry(PRINT_W * 1.45, PRINT_H * 1.38);
+        this.disposables.push(washTex, washGeo);
+
+        const mountY = PRINT_Y + PRINT_H / 2 + 0.2;
+        const mountZ = 0.015;
+
+        for (const group of this.printGroups) {
+          const lamp = new PictureLightInstance(templateScene, washGeo, washTex, {
+            artworkWidth: PRINT_W,
+            artworkHeight: PRINT_H,
+            initialOn: true,
+          });
+          lamp.group.position.set(0, mountY, mountZ);
+          group.add(lamp.group);
+
+          this.lampInstances.push(lamp);
+          for (const hitMesh of lamp.hitMeshes) {
+            this.lampHitMeshes.push(hitMesh);
+            this.meshToLamp.set(hitMesh, lamp);
+          }
+        }
+
+        this.dirty = true;
+        this.requestRender();
+      })
+      .catch((err) => {
+        console.warn('Could not load Gallery_Light_Pro.glb:', err);
+      });
   }
 
   public redrawLabels() {
@@ -954,6 +1004,20 @@ export class GallerySceneController {
     }
   }
 
+  private raycastLamps(clientX: number, clientY: number): PictureLightInstance | null {
+    if (this.lampHitMeshes.length === 0) return null;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) return null;
+    this.pointerNdc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    this.pointerNdc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    this.raycaster.setFromCamera(this.pointerNdc, this.camera);
+    const hits = this.raycaster.intersectObjects(this.lampHitMeshes, false);
+    if (hits.length > 0) {
+      return this.meshToLamp.get(hits[0].object as THREE.Mesh) ?? null;
+    }
+    return null;
+  }
+
   private raycastPrints(clientX: number, clientY: number): THREE.Mesh | null {
     const rect = this.renderer.domElement.getBoundingClientRect();
     if (rect.width <= 0 || rect.height <= 0) return null;
@@ -1060,7 +1124,21 @@ export class GallerySceneController {
       return;
     }
 
-    // Hover raycast
+    // Hover raycast: check lamps first, then paintings
+    const lampHit = this.raycastLamps(e.clientX, e.clientY);
+    if (lampHit) {
+      this.callbacks.onCursorChange('pointer');
+      if (!this.isSmallScreen) {
+        this.callbacks.onPillChange({
+          visible: true,
+          x: e.clientX,
+          y: e.clientY,
+          label: lampHit.getIsOn() ? 'BẤM ĐỂ TẮT ĐÈN' : 'BẤM ĐỂ BẬT ĐÈN',
+        });
+      }
+      return;
+    }
+
     const hit = this.raycastPrints(e.clientX, e.clientY);
     this.callbacks.onCursorChange(hit ? 'pointer' : 'grab');
     if (
@@ -1096,6 +1174,22 @@ export class GallerySceneController {
     }
 
     if (this.isOverlayOpen) return;
+
+    const lampHit = this.raycastLamps(e.clientX, e.clientY);
+    if (lampHit) {
+      const nextOn = lampHit.toggle();
+      if (!this.isSmallScreen) {
+        this.callbacks.onPillChange({
+          visible: true,
+          x: e.clientX,
+          y: e.clientY,
+          label: nextOn ? 'BẤM ĐỂ TẮT ĐÈN' : 'BẤM ĐỂ BẬT ĐÈN',
+        });
+      }
+      this.dirty = true;
+      this.requestRender();
+      return;
+    }
 
     const hit = this.raycastPrints(e.clientX, e.clientY);
     if (hit) {
@@ -1285,6 +1379,13 @@ export class GallerySceneController {
       }
     }
 
+    for (const lamp of this.lampInstances) {
+      if (lamp.update(dt)) {
+        keepAnimating = true;
+        this.dirty = true;
+      }
+    }
+
     if (!keepAnimating) {
       this.lastFrameTime = 0;
     }
@@ -1347,6 +1448,9 @@ export class GallerySceneController {
     this.smallScreenMql.removeEventListener?.('change', this.onResize);
     this.reducedMotionMql.removeEventListener?.('change', this.onResize);
 
+    for (const lamp of this.lampInstances) {
+      lamp.dispose();
+    }
     for (const item of this.disposables) {
       item.dispose();
     }

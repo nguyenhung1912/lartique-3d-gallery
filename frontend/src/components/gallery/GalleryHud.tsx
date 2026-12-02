@@ -228,7 +228,7 @@ export function GalleryHud({
         aria-hidden="true"
         data-testid="open-pill"
       >
-        MỞ XEM TRANH
+        {pill.label ?? 'MỞ XEM TRANH'}
       </div>
     </>
   );

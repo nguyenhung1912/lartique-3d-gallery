@@ -2,8 +2,9 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 
 export const GALLERY_LIGHT_GLB_URL =
-  '/src/assets/models/Round_Gallery_Spotlight.glb';
+  '/src/assets/models/Ivory_Dome_Gallery_Light.glb';
 const WARM_3000K_HEX = 0xffd28a;
+const TRANSITION_DURATION_S = 0.3; // 300ms smooth transition
 
 export interface PictureLightOptions {
   /** Width of the artwork being lit, used to auto-scale the fixture. */
@@ -15,9 +16,8 @@ export interface PictureLightOptions {
 }
 
 /**
- * Creates a soft 3000K warm conical light-wash texture that simulates
- * museum-grade gallery spotlighting over the painting without exceeding
- * WebGL uniform limits or altering room-wide lighting.
+ * Creates a soft, natural 3000K warm light-wash texture (~50% reduced intensity)
+ * using gentle warm amber tones without harsh white glare or washing out artwork colors.
  */
 export function createWarm3000KWashTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
@@ -27,11 +27,11 @@ export function createWarm3000KWashTexture(): THREE.CanvasTexture {
 
   ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-  const grad = ctx.createRadialGradient(128, 72, 10, 128, 175, 195);
-  grad.addColorStop(0, 'rgba(255, 224, 160, 0.36)');
-  grad.addColorStop(0.35, 'rgba(255, 214, 140, 0.21)');
-  grad.addColorStop(0.7, 'rgba(255, 204, 122, 0.08)');
-  grad.addColorStop(1, 'rgba(255, 200, 115, 0)');
+  const grad = ctx.createRadialGradient(128, 72, 12, 128, 180, 196);
+  grad.addColorStop(0, 'rgba(255, 214, 145, 0.18)');
+  grad.addColorStop(0.38, 'rgba(255, 206, 130, 0.10)');
+  grad.addColorStop(0.72, 'rgba(255, 198, 118, 0.035)');
+  grad.addColorStop(1, 'rgba(255, 194, 110, 0)');
 
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -70,7 +70,8 @@ export class PictureLightInstance {
     this.group = new THREE.Group();
 
     const fixture = templateScene.clone(true);
-    const targetSize = Math.max(0.24, options.artworkWidth * 0.22);
+    // Slightly larger scale for clear visibility & easy clicking
+    const targetSize = Math.max(0.32, options.artworkWidth * 0.27);
     const scale = templateMaxDim > 0 ? targetSize / templateMaxDim : 1;
     fixture.scale.setScalar(scale);
 
@@ -79,49 +80,40 @@ export class PictureLightInstance {
       this.hitMeshes.push(obj);
 
       const meshName = obj.name.toUpperCase();
-      const cloneIfEmissive = (m: THREE.Material): THREE.Material => {
+      const cloneIfLedLens = (m: THREE.Material): THREE.Material => {
         if (!(m instanceof THREE.MeshStandardMaterial)) return m;
         const matName = (m.name || '').toUpperCase();
-        const hasEmissiveColor =
-          m.emissive && m.emissive.getHex() !== 0x000000;
-        const isLedFace =
-          hasEmissiveColor ||
+        const isLedLens =
+          meshName.includes('LED_LENS') ||
+          matName.includes('LED_LENS') ||
           meshName.includes('LED') ||
-          meshName.includes('DIFFUSER') ||
-          meshName.includes('LENS') ||
-          meshName.includes('BULB') ||
-          meshName.includes('LIGHT') ||
-          meshName.includes('EMISSIVE') ||
-          meshName.includes('SWITCH') ||
-          matName.includes('LED') ||
-          matName.includes('EMISSIVE') ||
-          matName.includes('LIGHT');
+          matName.includes('LED');
 
-        if (!isLedFace) return m;
+        if (!isLedLens) return m;
 
         const cloned = m.clone();
         cloned.emissive.setHex(WARM_3000K_HEX);
-        const baseIntensity = Math.max(2.2, m.emissiveIntensity || 2.4);
+        const baseIntensity = Math.max(1.4, (m.emissiveIntensity || 2.0) * 0.65);
         cloned.emissiveIntensity = this.isOn ? baseIntensity : 0;
         this.emissiveMaterials.push({ mat: cloned, baseIntensity });
         return cloned;
       };
 
       if (Array.isArray(obj.material)) {
-        obj.material = obj.material.map(cloneIfEmissive);
+        obj.material = obj.material.map(cloneIfLedLens);
       } else if (obj.material) {
-        obj.material = cloneIfEmissive(obj.material);
+        obj.material = cloneIfLedLens(obj.material);
       }
     });
 
-    // Enlarged invisible hit-zone around the round spotlight for easy clicking
+    // Enlarged invisible hit-zone around the dome light for easy clicking
     this.hitProxyMaterial = new THREE.MeshBasicMaterial({
       transparent: true,
       opacity: 0,
       depthWrite: false,
     });
     const hitProxy = new THREE.Mesh(hitProxyGeo, this.hitProxyMaterial);
-    hitProxy.position.set(0, 0, 0.12);
+    hitProxy.position.set(0, 0, 0.14);
     this.hitMeshes.push(hitProxy);
 
     this.washMaterial = new THREE.MeshBasicMaterial({
@@ -129,7 +121,7 @@ export class PictureLightInstance {
       transparent: true,
       opacity: this.isOn ? 1 : 0,
       depthWrite: false,
-      blending: THREE.AdditiveBlending,
+      blending: THREE.NormalBlending,
       fog: true,
     });
 
@@ -151,7 +143,7 @@ export class PictureLightInstance {
   }
 
   /**
-   * Smoothly interpolates light wash and LED emissive intensity.
+   * Smoothly transitions light wash and LED_LENS emissive intensity over 300ms.
    * Returns true while still animating.
    */
   public update(dt: number): boolean {
@@ -164,16 +156,18 @@ export class PictureLightInstance {
       return false;
     }
 
-    const speed = Math.min(1, dt * 10);
-    this.currentLevel += diff * speed;
+    const step = Math.min(Math.abs(diff), dt / TRANSITION_DURATION_S);
+    this.currentLevel += Math.sign(diff) * step;
     this.applyLevel(this.currentLevel);
     return true;
   }
 
   private applyLevel(level: number) {
-    this.washMaterial.opacity = level;
+    // Ease-in-out curve for natural 300ms transition
+    const eased = level * level * (3 - 2 * level);
+    this.washMaterial.opacity = eased;
     for (const entry of this.emissiveMaterials) {
-      entry.mat.emissiveIntensity = entry.baseIntensity * level;
+      entry.mat.emissiveIntensity = entry.baseIntensity * eased;
     }
   }
 

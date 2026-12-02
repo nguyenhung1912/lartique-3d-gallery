@@ -736,8 +736,8 @@ export class GallerySceneController {
         const hitProxyGeo = new THREE.SphereGeometry(0.24, 10, 8);
         this.disposables.push(washTex, washGeo, hitProxyGeo);
 
-        const mountY = PRINT_Y + PRINT_H / 2 + 0.22;
-        const mountZ = 0.04;
+        const mountY = PRINT_Y + PRINT_H / 2 + 0.23;
+        const mountZ = 0.03;
 
         for (const group of this.printGroups) {
           const lamp = new PictureLightInstance(
@@ -766,7 +766,7 @@ export class GallerySceneController {
         this.requestRender();
       })
       .catch((err) => {
-        console.warn('Could not load Round_Gallery_Spotlight.glb:', err);
+        console.warn('Could not load Ivory_Dome_Gallery_Light.glb:', err);
       });
   }
 
@@ -1141,7 +1141,7 @@ export class GallerySceneController {
           visible: true,
           x: e.clientX,
           y: e.clientY,
-          label: lampHit.getIsOn() ? 'BẤM ĐỂ TẮT ĐÈN' : 'BẤM ĐỂ BẬT ĐÈN',
+          label: lampHit.getIsOn() ? 'Tắt đèn' : 'Bật đèn',
         });
       }
       return;
@@ -1191,7 +1191,7 @@ export class GallerySceneController {
           visible: true,
           x: e.clientX,
           y: e.clientY,
-          label: nextOn ? 'BẤM ĐỂ TẮT ĐÈN' : 'BẤM ĐỂ BẬT ĐÈN',
+          label: nextOn ? 'Tắt đèn' : 'Bật đèn',
         });
       }
       this.dirty = true;

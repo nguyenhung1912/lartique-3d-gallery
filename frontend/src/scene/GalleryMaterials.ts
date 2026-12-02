@@ -1,162 +1,124 @@
 import * as THREE from 'three';
 
-/**
- * Deterministic 2D hash for seamless procedural stone & plaster micro-textures.
- */
-function hash2(x: number, y: number, seed = 17): number {
-  const n = Math.sin(x * 127.1 + y * 311.7 + seed * 74.7) * 43758.5453123;
-  return n - Math.floor(n);
+// Deterministic fast hash for seamless tileable procedural textures
+function hash2(ix: number, iy: number, seed: number): number {
+  let n = ix * 374761393 + iy * 668265263 + seed * 1442695041;
+  n = (n ^ (n >> 13)) * 1274126177;
+  return ((n ^ (n >> 16)) >>> 0) / 4294967295;
 }
 
-/**
- * Seamless tileable 2D value noise over period (px, py).
- */
+function smoothstep(t: number): number {
+  return t * t * (3 - 2 * t);
+}
+
+/** Seamless tileable 2D value noise in [0, 1]. */
 function tileNoise(
   u: number,
   v: number,
-  px: number,
-  py: number,
-  seed = 17,
+  freqX: number,
+  freqY: number,
+  seed: number,
 ): number {
-  const x = u * px;
-  const y = v * py;
-  const x0 = Math.floor(x);
-  const y0 = Math.floor(y);
-  const fx = x - x0;
-  const fy = y - y0;
-  const sx = fx * fx * (3 - 2 * fx);
-  const sy = fy * fy * (3 - 2 * fy);
+  const x = u * freqX;
+  const y = v * freqY;
+  const ix = Math.floor(x);
+  const iy = Math.floor(y);
+  const fx = smoothstep(x - ix);
+  const fy = smoothstep(y - iy);
 
-  const ix0 = ((x0 % px) + px) % px;
-  const iy0 = ((y0 % py) + py) % py;
-  const ix1 = (ix0 + 1) % px;
-  const iy1 = (iy0 + 1) % py;
+  const x0 = ((ix % freqX) + freqX) % freqX;
+  const x1 = (x0 + 1) % freqX;
+  const y0 = ((iy % freqY) + freqY) % freqY;
+  const y1 = (y0 + 1) % freqY;
 
-  const a = hash2(ix0, iy0, seed);
-  const b = hash2(ix1, iy0, seed);
-  const c = hash2(ix0, iy1, seed);
-  const d = hash2(ix1, iy1, seed);
+  const v00 = hash2(x0, y0, seed);
+  const v10 = hash2(x1, y0, seed);
+  const v01 = hash2(x0, y1, seed);
+  const v11 = hash2(x1, y1, seed);
 
-  const top = a + (b - a) * sx;
-  const bottom = c + (d - c) * sx;
-  return top + (bottom - top) * sy;
+  const a = v00 + (v10 - v00) * fx;
+  const b = v01 + (v11 - v01) * fx;
+  return a + (b - a) * fy;
 }
 
-function fbmTile(u: number, v: number, baseX: number, baseY: number, seed: number): number {
-  let val = 0;
-  let amp = 0.52;
-  let freqX = baseX;
-  let freqY = baseY;
-  for (let o = 0; o < 4; o++) {
-    val += amp * tileNoise(u, v, freqX, freqY, seed + o * 13);
-    freqX *= 2;
-    freqY *= 2;
-    amp *= 0.48;
+/** Multi-octave seamless FBM in [0, 1]. */
+function fbmTile(
+  u: number,
+  v: number,
+  baseFreqX: number,
+  baseFreqY: number,
+  seed: number,
+  octaves = 4,
+): number {
+  let value = 0;
+  let amp = 0.5;
+  let norm = 0;
+  let fx = baseFreqX;
+  let fy = baseFreqY;
+  for (let i = 0; i < octaves; i++) {
+    value += tileNoise(u, v, fx, fy, seed + i * 31) * amp;
+    norm += amp;
+    amp *= 0.5;
+    fx *= 2;
+    fy *= 2;
   }
-  return val;
+  return value / norm;
 }
 
-/**
- * Converts a scalar heightfield [0..1] (size x size) into a tangent-space normal map.
- */
-function heightFieldToNormalTexture(
-  height: Float32Array,
-  size: number,
-  strength: number,
-  maxAnisotropy: number,
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
-  const ctx = canvas.getContext('2d')!;
-  const img = ctx.createImageData(size, size);
-  const d = img.data;
-
-  for (let y = 0; y < size; y++) {
-    const ym = (y - 1 + size) % size;
-    const yp = (y + 1) % size;
-    for (let x = 0; x < size; x++) {
-      const xm = (x - 1 + size) % size;
-      const xp = (x + 1) % size;
-
-      const dx = (height[y * size + xp] - height[y * size + xm]) * strength;
-      const dy = (height[yp * size + x] - height[ym * size + x]) * strength;
-      const dz = 1.0;
-      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
-
-      const idx = (y * size + x) * 4;
-      d[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
-      d[idx + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
-      d[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
-      d[idx + 3] = 255;
-    }
-  }
-
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.anisotropy = maxAnisotropy;
-  return tex;
-}
-
-export interface TravertineFloorBundle {
+export interface TravertineFloorPBR {
   material: THREE.MeshStandardMaterial;
   disposables: Array<{ dispose: () => void }>;
 }
 
 /**
- * Creates a seamless cream Travertine stone PBR material (albedo + roughness + normal)
- * with organic sedimentary veining, micro-pores, and soft satin stone sheen (not mirror-like).
+ * Phase 2C Beige Travertine Stone Floor (#CFC0AA reference — visibly darker than #F0EBE2 walls).
+ * Features layered organic veining, subtle mineral pores, honed satin sheen (non-mirror),
+ * and seamless tiling without obvious grid repetition.
  */
 export function createTravertineFloorPBR(
   maxAnisotropy: number,
-): TravertineFloorBundle {
+): TravertineFloorPBR {
   const size = 512;
   const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const albedoCtx = albedoCanvas.getContext('2d')!;
-  const albedoImg = albedoCtx.createImageData(size, size);
-
   const roughCanvas = document.createElement('canvas');
-  roughCanvas.width = size;
-  roughCanvas.height = size;
-  const roughCtx = roughCanvas.getContext('2d')!;
-  const roughImg = roughCtx.createImageData(size, size);
+  const normalCanvas = document.createElement('canvas');
+  albedoCanvas.width = roughCanvas.width = normalCanvas.width = size;
+  albedoCanvas.height = roughCanvas.height = normalCanvas.height = size;
 
-  const height = new Float32Array(size * size);
+  const albedoCtx = albedoCanvas.getContext('2d')!;
+  const roughCtx = roughCanvas.getContext('2d')!;
+  const normalCtx = normalCanvas.getContext('2d')!;
+
+  const albedoImg = albedoCtx.createImageData(size, size);
+  const roughImg = roughCtx.createImageData(size, size);
+  const heightField = new Float32Array(size * size);
 
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
       const u = x / size;
 
-      // Broad stone tone variation + elongated horizontal travertine veins
-      const broad = fbmTile(u, v, 3, 3, 11);
-      const warp = fbmTile(u, v, 4, 6, 37) * 0.14;
-      const vein = fbmTile(u, (v + warp) % 1, 3, 14, 71);
-      const fine = tileNoise(u, v, 48, 48, 103);
+      // Subtle large-format organic stone variation (no harsh grid seams)
+      const warp = fbmTile(u, v, 3, 3, 17) * 0.12;
+      const vein1 = fbmTile(u + warp, v * 0.5 + warp * 0.4, 3, 10, 41);
+      const vein2 = fbmTile(u * 0.6 - warp * 0.5, v + warp * 0.3, 6, 16, 79);
+      const mineralBand = Math.sin((v * 5 + warp * 4) * Math.PI * 2) * 0.5 + 0.5;
+      const fineGrain = tileNoise(u, v, 48, 48, 113);
+      const poreNoise = tileNoise(u, v, 72, 24, 151);
 
-      // Subtle travertine pores (rare tiny recessed mineral pits)
-      const poreNoise = tileNoise(u, v, 32, 64, 149);
-      const pore = poreNoise > 0.88 ? (poreNoise - 0.88) / 0.12 : 0;
+      const isPore = poreNoise < 0.055 ? (0.055 - poreNoise) / 0.055 : 0;
 
-      // Subtle large-format honed slab joints (2x2 slabs per tile, soft low-contrast seam)
-      const slabX = (u * 2) % 1;
-      const slabY = (v * 2) % 1;
-      const edgeDist = Math.min(slabX, 1 - slabX, slabY, 1 - slabY);
-      const grout = edgeDist < 0.0045 ? (0.0045 - edgeDist) / 0.0045 : 0;
+      // Reference Beige Travertine #CFC0AA = RGB(207, 192, 170)
+      const tone =
+        (vein1 - 0.5) * 20 +
+        (vein2 - 0.5) * 12 +
+        (mineralBand - 0.5) * 9 +
+        (fineGrain - 0.5) * 5 -
+        isPore * 22;
 
-      // Cream travertine palette: Ivory #F2E8D5 <-> Sand #E2D1B4 <-> Warm mineral #D5C1A0
-      const veinMix = Math.max(0, Math.min(1, vein * 0.72 + broad * 0.28));
-      let r = 240 - veinMix * 20 - pore * 14 - grout * 16 + (fine - 0.5) * 4;
-      let g = 229 - veinMix * 24 - pore * 16 - grout * 17 + (fine - 0.5) * 4;
-      let b = 208 - veinMix * 28 - pore * 17 - grout * 18 + (fine - 0.5) * 3;
-
-      r = Math.max(0, Math.min(255, r));
-      g = Math.max(0, Math.min(255, g));
-      b = Math.max(0, Math.min(255, b));
+      const r = Math.max(0, Math.min(255, 207 + tone));
+      const g = Math.max(0, Math.min(255, 192 + tone * 0.94));
+      const b = Math.max(0, Math.min(255, 170 + tone * 0.88));
 
       const idx = (y * size + x) * 4;
       albedoImg.data[idx] = Math.round(r);
@@ -164,10 +126,10 @@ export function createTravertineFloorPBR(
       albedoImg.data[idx + 2] = Math.round(b);
       albedoImg.data[idx + 3] = 255;
 
-      // Honed satin roughness: 0.44 in smooth veins, 0.64 in mineral bands, 0.85 in pores/grout
+      // Honed satin travertine roughness: 0.46..0.78 (subtle natural sheen, never a mirror)
       const roughVal = Math.min(
-        1,
-        0.44 + veinMix * 0.18 + fine * 0.05 + pore * 0.28 + grout * 0.35,
+        0.92,
+        Math.max(0.46, 0.54 + (1 - vein1) * 0.16 + fineGrain * 0.06 + isPore * 0.24),
       );
       const roughByte = Math.round(roughVal * 255);
       roughImg.data[idx] = roughByte;
@@ -175,38 +137,74 @@ export function createTravertineFloorPBR(
       roughImg.data[idx + 2] = roughByte;
       roughImg.data[idx + 3] = 255;
 
-      height[y * size + x] =
-        0.55 + (broad - 0.5) * 0.15 + (vein - 0.5) * 0.22 - pore * 0.35 - grout * 0.45;
+      heightField[y * size + x] =
+        vein1 * 0.42 + vein2 * 0.25 + fineGrain * 0.14 - isPore * 0.45;
     }
   }
 
   albedoCtx.putImageData(albedoImg, 0, 0);
   roughCtx.putImageData(roughImg, 0, 0);
 
+  // Convert height field into a crisp Sobel tangent-space normal map
+  const normalImg = normalCtx.createImageData(size, size);
+  const strength = 2.6;
+  for (let y = 0; y < size; y++) {
+    const ym1 = (y - 1 + size) % size;
+    const yp1 = (y + 1) % size;
+    for (let x = 0; x < size; x++) {
+      const xm1 = (x - 1 + size) % size;
+      const xp1 = (x + 1) % size;
+
+      const tl = heightField[ym1 * size + xm1];
+      const tc = heightField[ym1 * size + x];
+      const tr = heightField[ym1 * size + xp1];
+      const ml = heightField[y * size + xm1];
+      const mr = heightField[y * size + xp1];
+      const bl = heightField[yp1 * size + xm1];
+      const bc = heightField[yp1 * size + x];
+      const br = heightField[yp1 * size + xp1];
+
+      const dx = (tr + 2 * mr + br - (tl + 2 * ml + bl)) * strength;
+      const dy = (bl + 2 * bc + br - (tl + 2 * tc + tr)) * strength;
+      const dz = 1.0;
+      const invLen = 1 / Math.sqrt(dx * dx + dy * dy + dz * dz);
+
+      const idx = (y * size + x) * 4;
+      normalImg.data[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+      normalImg.data[idx + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
+      normalImg.data[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+      normalImg.data[idx + 3] = 255;
+    }
+  }
+  normalCtx.putImageData(normalImg, 0, 0);
+
   const map = new THREE.CanvasTexture(albedoCanvas);
   map.colorSpace = THREE.SRGBColorSpace;
   map.wrapS = THREE.RepeatWrapping;
   map.wrapT = THREE.RepeatWrapping;
-  map.repeat.set(9, 9);
+  map.repeat.set(7, 7);
   map.anisotropy = maxAnisotropy;
 
   const roughnessMap = new THREE.CanvasTexture(roughCanvas);
   roughnessMap.wrapS = THREE.RepeatWrapping;
   roughnessMap.wrapT = THREE.RepeatWrapping;
-  roughnessMap.repeat.set(9, 9);
+  roughnessMap.repeat.set(7, 7);
   roughnessMap.anisotropy = maxAnisotropy;
 
-  const normalMap = heightFieldToNormalTexture(height, size, 1.8, maxAnisotropy);
-  normalMap.repeat.set(9, 9);
+  const normalMap = new THREE.CanvasTexture(normalCanvas);
+  normalMap.wrapS = THREE.RepeatWrapping;
+  normalMap.wrapT = THREE.RepeatWrapping;
+  normalMap.repeat.set(7, 7);
+  normalMap.anisotropy = maxAnisotropy;
 
   const material = new THREE.MeshStandardMaterial({
     map,
     roughnessMap,
     normalMap,
-    normalScale: new THREE.Vector2(0.28, 0.28),
-    roughness: 1.0, // Driven by roughnessMap (0.44..0.85 honed satin)
-    metalness: 0.04,
-    envMapIntensity: 0.55,
+    normalScale: new THREE.Vector2(0.42, 0.42),
+    roughness: 1.0,
+    metalness: 0.03,
+    envMapIntensity: 0.62,
   });
 
   return {
@@ -215,7 +213,7 @@ export function createTravertineFloorPBR(
   };
 }
 
-export interface IvoryPlasterBundle {
+export interface IvoryPlasterPBR {
   outerMaterial: THREE.MeshStandardMaterial;
   innerMaterial: THREE.MeshStandardMaterial;
   ceilingMaterial: THREE.MeshStandardMaterial;
@@ -223,46 +221,40 @@ export interface IvoryPlasterBundle {
 }
 
 /**
- * Creates subtle matte Ivory (#F5EFE3) Venetian plaster PBR materials
- * for the curved outer wall, inner pillar, and ceiling.
+ * Phase 2C Fine Matte Warm Ivory Plaster (#F0EBE2 walls, #E6DED0 ceiling).
+ * Includes subtle trowel variation and gentle architectural vertical light falloff.
  */
-export function createIvoryPlasterPBR(
-  maxAnisotropy: number,
-): IvoryPlasterBundle {
+export function createIvoryPlasterPBR(maxAnisotropy: number): IvoryPlasterPBR {
   const size = 512;
   const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = size;
-  albedoCanvas.height = size;
-  const albedoCtx = albedoCanvas.getContext('2d')!;
-  const albedoImg = albedoCtx.createImageData(size, size);
-
   const roughCanvas = document.createElement('canvas');
-  roughCanvas.width = size;
-  roughCanvas.height = size;
-  const roughCtx = roughCanvas.getContext('2d')!;
-  const roughImg = roughCtx.createImageData(size, size);
-
   const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = size;
-  bumpCanvas.height = size;
+  albedoCanvas.width = roughCanvas.width = bumpCanvas.width = size;
+  albedoCanvas.height = roughCanvas.height = bumpCanvas.height = size;
+
+  const albedoCtx = albedoCanvas.getContext('2d')!;
+  const roughCtx = roughCanvas.getContext('2d')!;
   const bumpCtx = bumpCanvas.getContext('2d')!;
+
+  const albedoImg = albedoCtx.createImageData(size, size);
+  const roughImg = roughCtx.createImageData(size, size);
   const bumpImg = bumpCtx.createImageData(size, size);
 
   for (let y = 0; y < size; y++) {
     const v = y / size;
-    // Gentle architectural vertical tone: slightly brighter near cove, grounded near floor
-    const verticalTone = 1.0 + (0.5 - Math.abs(v - 0.32)) * 0.025 - v * 0.028;
+    // Gentle architectural vertical gradient: softly brighter near upper cove, grounded near floor
+    const verticalTone = 1.015 - Math.pow(v, 1.35) * 0.065;
 
     for (let x = 0; x < size; x++) {
       const u = x / size;
       const trowel = fbmTile(u, v, 5, 4, 211);
       const grain = tileNoise(u, v, 64, 64, 263);
 
-      // Base Ivory #F5EFE3 = RGB(245, 239, 227)
-      const delta = (trowel - 0.5) * 9 + (grain - 0.5) * 3.5;
-      const r = Math.max(0, Math.min(255, (245 + delta) * verticalTone));
-      const g = Math.max(0, Math.min(255, (239 + delta * 0.96) * verticalTone));
-      const b = Math.max(0, Math.min(255, (227 + delta * 0.9) * verticalTone));
+      // Reference Warm Ivory #F0EBE2 = RGB(240, 235, 226)
+      const delta = (trowel - 0.5) * 11 + (grain - 0.5) * 4;
+      const r = Math.max(0, Math.min(255, (240 + delta) * verticalTone));
+      const g = Math.max(0, Math.min(255, (235 + delta * 0.96) * verticalTone));
+      const b = Math.max(0, Math.min(255, (226 + delta * 0.92) * verticalTone));
 
       const idx = (y * size + x) * 4;
       albedoImg.data[idx] = Math.round(r);
@@ -270,14 +262,14 @@ export function createIvoryPlasterPBR(
       albedoImg.data[idx + 2] = Math.round(b);
       albedoImg.data[idx + 3] = 255;
 
-      // Matte velvet plaster roughness (0.85..0.95)
+      // Matte velvet plaster roughness (0.86..0.96)
       const roughByte = Math.round((0.86 + trowel * 0.07 + grain * 0.03) * 255);
       roughImg.data[idx] = roughByte;
       roughImg.data[idx + 1] = roughByte;
       roughImg.data[idx + 2] = roughByte;
       roughImg.data[idx + 3] = 255;
 
-      const bumpByte = Math.round((0.45 + trowel * 0.35 + grain * 0.2) * 255);
+      const bumpByte = Math.round((0.42 + trowel * 0.38 + grain * 0.2) * 255);
       bumpImg.data[idx] = bumpByte;
       bumpImg.data[idx + 1] = bumpByte;
       bumpImg.data[idx + 2] = bumpByte;
@@ -289,12 +281,12 @@ export function createIvoryPlasterPBR(
   roughCtx.putImageData(roughImg, 0, 0);
   bumpCtx.putImageData(bumpImg, 0, 0);
 
-  const outerMap = new THREE.CanvasTexture(albedoCanvas);
-  outerMap.colorSpace = THREE.SRGBColorSpace;
-  outerMap.wrapS = THREE.RepeatWrapping;
-  outerMap.wrapT = THREE.ClampToEdgeWrapping;
-  outerMap.repeat.set(10, 1);
-  outerMap.anisotropy = maxAnisotropy;
+  const wallMap = new THREE.CanvasTexture(albedoCanvas);
+  wallMap.colorSpace = THREE.SRGBColorSpace;
+  wallMap.wrapS = THREE.RepeatWrapping;
+  wallMap.wrapT = THREE.ClampToEdgeWrapping;
+  wallMap.repeat.set(10, 1);
+  wallMap.anisotropy = maxAnisotropy;
 
   const roughMap = new THREE.CanvasTexture(roughCanvas);
   roughMap.wrapS = THREE.RepeatWrapping;
@@ -309,32 +301,36 @@ export function createIvoryPlasterPBR(
   bumpMap.anisotropy = maxAnisotropy;
 
   const outerMaterial = new THREE.MeshStandardMaterial({
-    map: outerMap,
+    map: wallMap,
     roughnessMap: roughMap,
     bumpMap,
-    bumpScale: 0.012,
+    bumpScale: 0.018,
     roughness: 1.0,
     metalness: 0.0,
-    envMapIntensity: 0.38,
+    envMapIntensity: 0.3,
     side: THREE.BackSide,
   });
 
   const innerMaterial = new THREE.MeshStandardMaterial({
-    map: outerMap,
+    map: wallMap,
     roughnessMap: roughMap,
     bumpMap,
-    bumpScale: 0.012,
+    bumpScale: 0.018,
     roughness: 1.0,
     metalness: 0.0,
-    envMapIntensity: 0.42,
+    envMapIntensity: 0.32,
     side: THREE.FrontSide,
   });
 
+  // Ceiling #E6DED0 — clearly differentiated from #F0EBE2 walls and #CFC0AA floor
   const ceilingMaterial = new THREE.MeshStandardMaterial({
-    color: 0xf4ede0,
-    roughness: 0.92,
+    color: 0xe6ded0,
+    roughnessMap: roughMap,
+    bumpMap,
+    bumpScale: 0.01,
+    roughness: 0.94,
     metalness: 0.0,
-    envMapIntensity: 0.35,
+    envMapIntensity: 0.26,
     side: THREE.BackSide,
   });
 
@@ -343,13 +339,110 @@ export function createIvoryPlasterPBR(
     innerMaterial,
     ceilingMaterial,
     disposables: [
-      outerMap,
+      wallMap,
       roughMap,
       bumpMap,
       outerMaterial,
       innerMaterial,
       ceilingMaterial,
     ],
+  };
+}
+
+export interface NaturalOakFramePBR {
+  material: THREE.MeshStandardMaterial;
+  disposables: Array<{ dispose: () => void }>;
+}
+
+/**
+ * Phase 2C Natural Warm Oak Wood PBR for museum picture frames.
+ * Organic longitudinal grain, matte-satin finish (roughness 0.54..0.70), subtle bump.
+ */
+export function createNaturalOakPBR(maxAnisotropy: number): NaturalOakFramePBR {
+  const size = 256;
+  const albedoCanvas = document.createElement('canvas');
+  const roughCanvas = document.createElement('canvas');
+  const bumpCanvas = document.createElement('canvas');
+  albedoCanvas.width = roughCanvas.width = bumpCanvas.width = size;
+  albedoCanvas.height = roughCanvas.height = bumpCanvas.height = size;
+
+  const albedoCtx = albedoCanvas.getContext('2d')!;
+  const roughCtx = roughCanvas.getContext('2d')!;
+  const bumpCtx = bumpCanvas.getContext('2d')!;
+
+  const albedoImg = albedoCtx.createImageData(size, size);
+  const roughImg = roughCtx.createImageData(size, size);
+  const bumpImg = bumpCtx.createImageData(size, size);
+
+  for (let y = 0; y < size; y++) {
+    const v = y / size;
+    for (let x = 0; x < size; x++) {
+      const u = x / size;
+      // Elongated natural oak grain along U
+      const grainWarp = fbmTile(u, v, 2, 10, 307) * 0.25;
+      const ring = Math.sin((v * 14 + grainWarp * 6) * Math.PI * 2) * 0.5 + 0.5;
+      const fiber = fbmTile(u, v, 4, 32, 353);
+
+      // Warm natural oak base RGB(166, 128, 88)
+      const delta = (ring - 0.5) * 24 + (fiber - 0.5) * 14;
+      const r = Math.max(0, Math.min(255, 166 + delta));
+      const g = Math.max(0, Math.min(255, 128 + delta * 0.85));
+      const b = Math.max(0, Math.min(255, 88 + delta * 0.7));
+
+      const idx = (y * size + x) * 4;
+      albedoImg.data[idx] = Math.round(r);
+      albedoImg.data[idx + 1] = Math.round(g);
+      albedoImg.data[idx + 2] = Math.round(b);
+      albedoImg.data[idx + 3] = 255;
+
+      const roughByte = Math.round((0.56 + (1 - ring) * 0.12 + fiber * 0.06) * 255);
+      roughImg.data[idx] = roughByte;
+      roughImg.data[idx + 1] = roughByte;
+      roughImg.data[idx + 2] = roughByte;
+      roughImg.data[idx + 3] = 255;
+
+      const bumpByte = Math.round((0.4 + ring * 0.35 + fiber * 0.25) * 255);
+      bumpImg.data[idx] = bumpByte;
+      bumpImg.data[idx + 1] = bumpByte;
+      bumpImg.data[idx + 2] = bumpByte;
+      bumpImg.data[idx + 3] = 255;
+    }
+  }
+
+  albedoCtx.putImageData(albedoImg, 0, 0);
+  roughCtx.putImageData(roughImg, 0, 0);
+  bumpCtx.putImageData(bumpImg, 0, 0);
+
+  const map = new THREE.CanvasTexture(albedoCanvas);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.wrapS = THREE.RepeatWrapping;
+  map.wrapT = THREE.RepeatWrapping;
+  map.repeat.set(2, 2);
+  map.anisotropy = maxAnisotropy;
+
+  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
+  roughnessMap.wrapS = THREE.RepeatWrapping;
+  roughnessMap.wrapT = THREE.RepeatWrapping;
+  roughnessMap.repeat.set(2, 2);
+
+  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
+  bumpMap.wrapS = THREE.RepeatWrapping;
+  bumpMap.wrapT = THREE.RepeatWrapping;
+  bumpMap.repeat.set(2, 2);
+
+  const material = new THREE.MeshStandardMaterial({
+    map,
+    roughnessMap,
+    bumpMap,
+    bumpScale: 0.015,
+    roughness: 1.0,
+    metalness: 0.04,
+    envMapIntensity: 0.48,
+  });
+
+  return {
+    material,
+    disposables: [map, roughnessMap, bumpMap, material],
   };
 }
 
@@ -364,10 +457,10 @@ export function createCoveLightWashTexture(
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, 'rgba(255, 240, 208, 0.42)');
-  grad.addColorStop(0.18, 'rgba(255, 236, 200, 0.24)');
-  grad.addColorStop(0.55, 'rgba(255, 232, 192, 0.08)');
-  grad.addColorStop(1.0, 'rgba(255, 230, 188, 0.0)');
+  grad.addColorStop(0.0, 'rgba(255, 240, 208, 0.44)');
+  grad.addColorStop(0.22, 'rgba(255, 234, 196, 0.24)');
+  grad.addColorStop(0.6, 'rgba(255, 230, 188, 0.08)');
+  grad.addColorStop(1.0, 'rgba(255, 228, 184, 0.0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 8, 256);
 
@@ -378,7 +471,30 @@ export function createCoveLightWashTexture(
 }
 
 /**
+ * Soft architectural floor-to-wall Ambient Occlusion gradient strip.
+ * Grounds the curved walls onto the travertine floor without heavy real-time shadows.
+ */
+export function createFloorWallAOTexture(): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 8;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d')!;
+  const grad = ctx.createLinearGradient(0, 0, 0, 128);
+  grad.addColorStop(0.0, 'rgba(66, 52, 38, 0.0)');
+  grad.addColorStop(0.58, 'rgba(66, 52, 38, 0.06)');
+  grad.addColorStop(0.86, 'rgba(62, 48, 34, 0.16)');
+  grad.addColorStop(1.0, 'rgba(56, 44, 30, 0.28)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 8, 128);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+/**
  * Rectangular soft museum drop-shadow behind each framed artwork.
+ * Two-stage umbra + penumbra gives realistic depth for frames standing off the wall.
  */
 export function createFrameDropShadowTexture(): THREE.CanvasTexture {
   const w = 256;
@@ -389,24 +505,18 @@ export function createFrameDropShadowTexture(): THREE.CanvasTexture {
   const ctx = canvas.getContext('2d')!;
   ctx.clearRect(0, 0, w, h);
 
-  // Soft outer ambient shadow
+  // Soft outer penumbra
   ctx.save();
-  ctx.shadowColor = 'rgba(38, 28, 16, 0.32)';
-  ctx.shadowBlur = 32;
-  ctx.shadowOffsetX = 4;
-  ctx.shadowOffsetY = 10;
-  ctx.fillStyle = 'rgba(38, 28, 16, 0.24)';
-  ctx.fillRect(40, 36, w - 80, h - 82);
+  ctx.filter = 'blur(18px)';
+  ctx.fillStyle = 'rgba(58, 44, 30, 0.24)';
+  ctx.fillRect(36, 36, w - 72, h - 72);
   ctx.restore();
 
-  // Tighter contact occlusion shadow right behind frame edge
+  // Tighter inner contact umbra
   ctx.save();
-  ctx.shadowColor = 'rgba(28, 20, 12, 0.34)';
-  ctx.shadowBlur = 12;
-  ctx.shadowOffsetX = 2;
-  ctx.shadowOffsetY = 5;
-  ctx.fillStyle = 'rgba(28, 20, 12, 0.18)';
-  ctx.fillRect(42, 38, w - 84, h - 86);
+  ctx.filter = 'blur(7px)';
+  ctx.fillStyle = 'rgba(48, 36, 24, 0.28)';
+  ctx.fillRect(46, 46, w - 92, h - 92);
   ctx.restore();
 
   const tex = new THREE.CanvasTexture(canvas);
@@ -415,17 +525,17 @@ export function createFrameDropShadowTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Whisper-soft warm gallery accent behind each artwork (replaces the old harsh 0.95 white halo).
+ * Subtle warm gallery wall-wash accent behind each artwork.
  */
 export function createSoftWallWashTexture(): THREE.CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(128, 118, 12, 128, 128, 124);
-  grad.addColorStop(0, 'rgba(255, 245, 224, 0.18)');
-  grad.addColorStop(0.45, 'rgba(255, 242, 218, 0.08)');
-  grad.addColorStop(1, 'rgba(255, 240, 214, 0)');
+  const grad = ctx.createRadialGradient(128, 108, 14, 128, 128, 128);
+  grad.addColorStop(0.0, 'rgba(255, 242, 218, 0.20)');
+  grad.addColorStop(0.48, 'rgba(255, 238, 208, 0.08)');
+  grad.addColorStop(1.0, 'rgba(255, 235, 202, 0.0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
@@ -435,8 +545,8 @@ export function createSoftWallWashTexture(): THREE.CanvasTexture {
 }
 
 /**
- * Generates a lightweight warm ivory & champagne PMREM environment map
- * so travertine stone, champagne frames, and Ivory Dome lights have authentic soft reflections.
+ * Generates a lightweight PMREM warm gallery studio environment map so PBR materials
+ * (beige travertine floor, warm oak frames, taupe bench) catch soft realistic reflections.
  */
 export function createWarmGalleryEnvironment(
   renderer: THREE.WebGLRenderer,
@@ -445,12 +555,11 @@ export function createWarmGalleryEnvironment(
   pmrem.compileEquirectangularShader();
 
   const envScene = new THREE.Scene();
-  envScene.background = new THREE.Color(0xf3eadb);
+  envScene.background = new THREE.Color(0xe6ded0);
 
-  // Soft warm 3300K overhead studio light panels
   const panelGeo = new THREE.PlaneGeometry(14, 14);
   const topPanelMat = new THREE.MeshBasicMaterial({
-    color: 0xfff5e4,
+    color: 0xfff3de,
     side: THREE.DoubleSide,
   });
   const topPanel = new THREE.Mesh(panelGeo, topPanelMat);
@@ -458,9 +567,9 @@ export function createWarmGalleryEnvironment(
   topPanel.rotation.x = Math.PI / 2;
   envScene.add(topPanel);
 
-  // Warm sand floor bounce panel
+  // Beige travertine floor bounce panel
   const floorPanelMat = new THREE.MeshBasicMaterial({
-    color: 0xe2d1b4,
+    color: 0xcfc0aa,
     side: THREE.DoubleSide,
   });
   const floorPanel = new THREE.Mesh(panelGeo, floorPanelMat);
@@ -468,9 +577,9 @@ export function createWarmGalleryEnvironment(
   floorPanel.rotation.x = Math.PI / 2;
   envScene.add(floorPanel);
 
-  // Champagne-warm side bounce panels for subtle metallic highlights on frames & lamps
+  // Warm ivory side bounce panels
   const sideMat = new THREE.MeshBasicMaterial({
-    color: 0xf7efe2,
+    color: 0xf0ebe2,
     side: THREE.DoubleSide,
   });
   for (let i = 0; i < 4; i++) {

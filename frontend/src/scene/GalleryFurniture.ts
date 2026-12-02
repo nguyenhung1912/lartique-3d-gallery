@@ -15,7 +15,9 @@ function loadQuietLuxuryBench(maxAnisotropy: number): Promise<THREE.Group> {
       CRESCENT_BENCH_URL,
       (gltf) => {
         const root = gltf.scene;
-        const oatTint = new THREE.Color(0xefe5d4); // Quiet Luxury oat / warm sand tone
+        // Phase 2C: Warm taupe / deep oatmeal — distinctly darker than the #CFC0AA beige travertine floor
+        const taupeFabric = new THREE.Color(0xa99882);
+        const bronzeTaupePlinth = new THREE.Color(0x6e5f4e);
         root.traverse((obj) => {
           if (!(obj instanceof THREE.Mesh)) return;
           const mats = Array.isArray(obj.material)
@@ -24,14 +26,13 @@ function loadQuietLuxuryBench(maxAnisotropy: number): Promise<THREE.Group> {
           for (const mat of mats) {
             if (mat instanceof THREE.MeshStandardMaterial) {
               if (mat.metalness >= 0.35) {
-                // Soft brushed champagne-sand plinth, never overly glossy
-                mat.roughness = Math.max(mat.roughness, 0.48);
-                mat.envMapIntensity = 0.45;
+                mat.color.lerp(bronzeTaupePlinth, 0.6);
+                mat.roughness = Math.max(mat.roughness, 0.55);
+                mat.envMapIntensity = 0.42;
               } else {
-                // Calm matte oat/cream bouclé fabric, never stark white
-                mat.color.lerp(oatTint, 0.38);
-                mat.roughness = Math.max(mat.roughness, 0.9);
-                mat.envMapIntensity = 0.24;
+                mat.color.lerp(taupeFabric, 0.72);
+                mat.roughness = Math.max(mat.roughness, 0.92);
+                mat.envMapIntensity = 0.22;
               }
               if (mat.map) {
                 mat.map.anisotropy = maxAnisotropy;
@@ -70,10 +71,10 @@ function createBenchContactShadowTexture(): THREE.CanvasTexture {
     size / 2,
     size * 0.5,
   );
-  grad.addColorStop(0.0, 'rgba(68, 54, 38, 0.26)');
-  grad.addColorStop(0.45, 'rgba(74, 58, 42, 0.14)');
-  grad.addColorStop(0.78, 'rgba(82, 66, 48, 0.04)');
-  grad.addColorStop(1.0, 'rgba(82, 66, 48, 0.0)');
+  grad.addColorStop(0.0, 'rgba(54, 42, 30, 0.38)');
+  grad.addColorStop(0.45, 'rgba(62, 48, 34, 0.22)');
+  grad.addColorStop(0.78, 'rgba(72, 56, 40, 0.06)');
+  grad.addColorStop(1.0, 'rgba(72, 56, 40, 0.0)');
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, size, size);
 
@@ -120,8 +121,8 @@ export class GalleryFurnitureController {
     const wrapper = new THREE.Group();
     const bench = template.clone(true);
 
-    // Sleeker, lower, quieter silhouette (narrower & lower than default)
-    bench.scale.set(0.92, 0.84, 0.86);
+    // Realistic gallery bench scale (~1.70m wide × 0.39m high × 0.58m deep)
+    bench.scale.set(0.88, 0.82, 0.84);
 
     bench.updateMatrixWorld(true);
     const box = new THREE.Box3().setFromObject(bench);

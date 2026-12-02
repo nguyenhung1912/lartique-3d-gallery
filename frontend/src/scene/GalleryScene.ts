@@ -11,8 +11,10 @@ import {
 } from './PictureLight3D';
 import {
   createCoveLightWashTexture,
+  createFloorWallAOTexture,
   createFrameDropShadowTexture,
   createIvoryPlasterPBR,
+  createNaturalOakPBR,
   createSoftWallWashTexture,
   createTravertineFloorPBR,
   createWarmGalleryEnvironment,
@@ -262,32 +264,33 @@ export class GallerySceneController {
     );
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    // Phase 1: ACES Filmic tone mapping for smooth highlight roll-off without wall blowouts
+    // Phase 2C: ACES Filmic tone mapping calibrated for rich tonal depth without highlight clipping
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    this.renderer.toneMappingExposure = 1.0;
+    this.renderer.toneMappingExposure = 0.96;
     this.renderer.domElement.className = 'gallery-canvas';
     this.renderer.domElement.setAttribute('data-testid', 'gallery-canvas');
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#F5EFE3');
-    this.scene.fog = new THREE.Fog('#F5EFE3', 12, 48);
+    this.scene.background = new THREE.Color('#F0EBE2');
+    this.scene.fog = new THREE.Fog('#F0EBE2', 13, 50);
 
-    // Lightweight warm PMREM studio environment for subtle travertine & champagne reflections
+    // Lightweight warm PMREM studio environment for subtle travertine & oak reflections
     const envMap = createWarmGalleryEnvironment(this.renderer);
     this.scene.environment = envMap;
     this.disposables.push(envMap);
 
-    const fov = width >= height ? 56 : 70;
+    // Architectural gallery FOV (48° desktop / 64° mobile) reduces edge perspective distortion
+    const fov = width >= height ? 48 : 64;
     this.camera = new THREE.PerspectiveCamera(fov, width / height, 0.05, 100);
 
-    // Balanced museum ambient & sculptural directional lighting (3200K warm Ivory/Sand)
-    const hemi = new THREE.HemisphereLight(0xfff6e8, 0xdcc8ab, 0.92);
-    const amb = new THREE.AmbientLight(0xfff4e4, 0.28);
-    const keyDir = new THREE.DirectionalLight(0xfff1da, 0.46);
-    keyDir.position.set(12, 18, 10);
-    const fillDir = new THREE.DirectionalLight(0xfae8ce, 0.3);
-    fillDir.position.set(-12, 16, -10);
+    // Stratified museum lighting: restrained ambient + sculptural warm key + cool-neutral rim
+    const hemi = new THREE.HemisphereLight(0xfff5e6, 0xb8a389, 0.58);
+    const amb = new THREE.AmbientLight(0xf6ecdc, 0.14);
+    const keyDir = new THREE.DirectionalLight(0xfff0d6, 0.72);
+    keyDir.position.set(14, 17, 11);
+    const fillDir = new THREE.DirectionalLight(0xeae2d6, 0.24);
+    fillDir.position.set(-14, 14, -11);
     this.scene.add(hemi, amb, keyDir, fillDir);
 
     const walkOffset = getWalkOffset(this.isPortraitSmall);
@@ -376,12 +379,12 @@ export class GallerySceneController {
     this.scene.add(ceilMesh);
     this.disposables.push(ceilGeo);
 
-    // Subtle Sand-Champagne architectural baseboards along floor-wall seams
+    // Understated warm stone architectural baseboards (no excessive gold)
     const baseboardMat = new THREE.MeshStandardMaterial({
-      color: 0xd8c3a0,
-      roughness: 0.52,
-      metalness: 0.16,
-      envMapIntensity: 0.55,
+      color: 0xb8a892,
+      roughness: 0.68,
+      metalness: 0.06,
+      envMapIntensity: 0.35,
       side: THREE.DoubleSide,
     });
     const outerBaseGeo = new THREE.CylinderGeometry(
@@ -405,15 +408,63 @@ export class GallerySceneController {
     );
     const innerBase = new THREE.Mesh(innerBaseGeo, baseboardMat);
     innerBase.position.y = 0.0475;
-    this.scene.add(outerBase, innerBase);
-    this.disposables.push(baseboardMat, outerBaseGeo, innerBaseGeo);
 
-    // Recessed Curved Ceiling Cove Lighting (3200K warm indirect glow, no camera obstruction)
+    // Architectural Floor-to-Wall Contact Ambient Occlusion strips
+    const floorWallAOTex = createFloorWallAOTexture();
+    const outerAOMat = new THREE.MeshBasicMaterial({
+      map: floorWallAOTex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.BackSide,
+    });
+    const innerAOMat = new THREE.MeshBasicMaterial({
+      map: floorWallAOTex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.FrontSide,
+    });
+    const outerAOGeo = new THREE.CylinderGeometry(
+      ROOM_R - 0.022,
+      ROOM_R - 0.022,
+      0.42,
+      160,
+      1,
+      true,
+    );
+    const outerAO = new THREE.Mesh(outerAOGeo, outerAOMat);
+    outerAO.position.y = 0.21;
+
+    const innerAOGeo = new THREE.CylinderGeometry(
+      ROOM_RIN + 0.022,
+      ROOM_RIN + 0.022,
+      0.42,
+      120,
+      1,
+      true,
+    );
+    const innerAO = new THREE.Mesh(innerAOGeo, innerAOMat);
+    innerAO.position.y = 0.21;
+
+    this.scene.add(outerBase, innerBase, outerAO, innerAO);
+    this.disposables.push(
+      baseboardMat,
+      outerBaseGeo,
+      innerBaseGeo,
+      floorWallAOTex,
+      outerAOMat,
+      innerAOMat,
+      outerAOGeo,
+      innerAOGeo,
+    );
+
+    // Recessed Curved Ceiling Cove Lighting (3200K warm indirect glow, subtle architectural trim)
     const coveTrimMat = new THREE.MeshStandardMaterial({
-      color: 0xc2a572,
-      roughness: 0.44,
-      metalness: 0.32,
-      envMapIntensity: 0.65,
+      color: 0xa4947e,
+      roughness: 0.62,
+      metalness: 0.1,
+      envMapIntensity: 0.38,
       side: THREE.DoubleSide,
     });
     const coveEmitMat = new THREE.MeshBasicMaterial({
@@ -524,13 +575,28 @@ export class GallerySceneController {
       fog: true,
     });
 
-    const frameGeo = new THREE.BoxGeometry(PRINT_W + 0.07, PRINT_H + 0.07, 0.06);
-    const frameMat = new THREE.MeshStandardMaterial({
-      color: 0xc9b086,
-      roughness: 0.56,
-      metalness: 0.16,
-      envMapIntensity: 0.48,
+    // Phase 2C: Beveled Natural Warm Oak Gallery Frame with realistic depth & wall stand-off
+    const oakPBR = createNaturalOakPBR(maxAniso);
+    this.disposables.push(...oakPBR.disposables);
+
+    const fw = PRINT_W + 0.075;
+    const fh = PRINT_H + 0.075;
+    const frameShape = new THREE.Shape();
+    frameShape.moveTo(-fw / 2, -fh / 2);
+    frameShape.lineTo(fw / 2, -fh / 2);
+    frameShape.lineTo(fw / 2, fh / 2);
+    frameShape.lineTo(-fw / 2, fh / 2);
+    frameShape.closePath();
+
+    const frameGeo = new THREE.ExtrudeGeometry(frameShape, {
+      depth: 0.068,
+      bevelEnabled: true,
+      bevelThickness: 0.012,
+      bevelSize: 0.011,
+      bevelSegments: 2,
     });
+    frameGeo.center();
+    const frameMat = oakPBR.material;
 
     // Concealed warm 3000K museum light wash above each artwork (no visible lamp hardware)
     const washGeo = new THREE.PlaneGeometry(PRINT_W * 1.48, PRINT_H * 1.38);
@@ -625,10 +691,11 @@ export class GallerySceneController {
       shadow.renderOrder = 2;
 
       const frame = new THREE.Mesh(frameGeo, frameMat);
-      frame.position.set(0, PRINT_Y, 0.045);
+      // 0.018m architectural stand-off gap behind the 0.092m beveled oak frame
+      frame.position.set(0, PRINT_Y, 0.064);
 
       const printMesh = new THREE.Mesh(printGeo, this.printMaterials[printId]);
-      printMesh.position.set(0, PRINT_Y, 0.077);
+      printMesh.position.set(0, PRINT_Y, 0.112);
       const meta: PrintMeshMeta = { printId, wall, angle, slotIndex };
       printMesh.userData = meta;
 

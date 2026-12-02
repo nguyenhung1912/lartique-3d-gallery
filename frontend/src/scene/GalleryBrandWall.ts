@@ -1,18 +1,15 @@
 import * as THREE from 'three';
 import {
   ACTIVE_EXHIBITION,
+  ExhibitionChapter,
   ExhibitionMetadata,
 } from '../data/prints';
 import { INNER_COUNT, PRINT_Y, ROOM_RIN } from '../utils/galleryMath';
 
-const INNER_STEP = (2 * Math.PI) / INNER_COUNT; // Exact gap between inner prints 0 and 1 is 1 * INNER_STEP = 0.2618 rad
-const BRAND_WALL_ANGLE = INNER_STEP; // 0.2618 rad — open curved wall right at the start of the exhibition tour
-const ARC_WIDTH_M = 1.46; // Comfortably inside the 1.75m open wall gap between inner prints 0 and 1
-const PANEL_HEIGHT_M = 1.64;
+const INNER_STEP = (2 * Math.PI) / INNER_COUNT; // Exact open-wall midpoints between inner prints: k * INNER_STEP
+const LOGO_ARC_WIDTH_M = 1.38; // Generous negative space inside the 1.75m open wall gap
+const CHAPTER_ARC_WIDTH_M = 1.44;
 
-/**
- * Helper to wrap Vietnamese text cleanly within a given pixel width.
- */
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -36,8 +33,7 @@ function wrapTextLines(
 }
 
 /**
- * Renders the 3D embossed L'ARTIQUE logo mask/face onto a high-res canvas.
- * Preserves the official Playfair Display serif typography, apostrophe, and tracking.
+ * Renders the official L'ARTIQUE wordmark in Playfair Display with subtle tracking.
  */
 function drawLogoCanvas(
   canvas: HTMLCanvasElement,
@@ -54,14 +50,13 @@ function drawLogoCanvas(
   if (blurPx > 0) {
     ctx.filter = `blur(${blurPx}px)`;
   }
-  ctx.font = '700 116px "Playfair Display", Georgia, serif';
+  ctx.font = '700 112px "Playfair Display", Georgia, serif';
   ctx.fillStyle = fillStyle;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  // Manual subtle letter-spacing (0.09em) to match official L'ARTIQUE wordmark
   const chars = Array.from(brandName);
-  const tracking = 10.5;
+  const tracking = 10;
   const widths = chars.map((ch) => ctx.measureText(ch).width);
   const totalW =
     widths.reduce((sum, cw) => sum + cw, 0) + tracking * (chars.length - 1);
@@ -76,54 +71,91 @@ function drawLogoCanvas(
 }
 
 /**
- * Renders the Exhibition Title ("Mùa Nắng Hạ") and Curatorial Statement directly onto the plaster wall.
- * Reuses the warm terracotta-crimson & burnt-orange palette and full Vietnamese diacritics.
+ * Renders the understated collection caption directly below Zone 01's 3D bronze logo.
  */
-function drawSignageCanvas(
+function drawBrandSubcaptionCanvas(
   canvas: HTMLCanvasElement,
-  exhibition: ExhibitionMetadata,
+  collectionTitle: string,
 ): void {
   const ctx = canvas.getContext('2d')!;
   const w = canvas.width;
   const h = canvas.height;
   ctx.clearRect(0, 0, w, h);
 
-  // 1. Subtle architectural hairline rule separating the 3D bronze logo above from the title
+  // Whisper-thin architectural rule
   ctx.save();
-  ctx.strokeStyle = 'rgba(138, 108, 78, 0.38)';
+  ctx.strokeStyle = 'rgba(126, 98, 72, 0.36)';
   ctx.lineWidth = 2;
   ctx.beginPath();
-  ctx.moveTo(w * 0.41, h * 0.255);
-  ctx.lineTo(w * 0.59, h * 0.255);
+  ctx.moveTo(w * 0.42, h * 0.24);
+  ctx.lineTo(w * 0.58, h * 0.24);
   ctx.stroke();
+
+  // Minimalist exhibition subtitle
+  ctx.font = 'italic 500 56px "Playfair Display", Georgia, serif';
+  ctx.fillStyle = '#8B3A22';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(collectionTitle, w / 2, h * 0.62);
+  ctx.restore();
+}
+
+/**
+ * Renders a Quiet Luxury Storytelling Chapter directly on the curved plaster wall:
+ * subtle chapter numeral, artistic terracotta/burnt-orange title, and poetic subtitle.
+ * Zero background box, zero border, zero glow.
+ */
+function drawChapterCanvas(
+  canvas: HTMLCanvasElement,
+  chapter: ExhibitionChapter,
+): void {
+  const ctx = canvas.getContext('2d')!;
+  const w = canvas.width;
+  const h = canvas.height;
+  ctx.clearRect(0, 0, w, h);
+
+  // 1. Subtle chapter index numeral (02, 03, 04)
+  ctx.save();
+  ctx.font = '500 28px "Inter", "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillStyle = 'rgba(118, 92, 68, 0.72)';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(`—  ${chapter.indexLabel}  —`, w / 2, h * 0.22);
   ctx.restore();
 
-  // 2. Collection Title ("Mùa Nắng Hạ") — terracotta-crimson to warm burnt-orange gradient
+  // 2. Artistic Vietnamese chapter title in brand terracotta / burnt-orange gradient
   ctx.save();
-  ctx.font = 'italic 600 94px "Playfair Display", Georgia, serif';
+  ctx.font = 'italic 600 84px "Playfair Display", Georgia, serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
 
-  const titleGrad = ctx.createLinearGradient(w * 0.22, h * 0.34, w * 0.78, h * 0.42);
-  titleGrad.addColorStop(0.0, '#7F2B1D'); // Deep terracotta crimson
-  titleGrad.addColorStop(0.52, '#A84222'); // Warm rust-red
-  titleGrad.addColorStop(1.0, '#C86A2B'); // Sunlit burnt orange
-  ctx.fillStyle = titleGrad;
-  ctx.fillText(exhibition.collectionTitle, w / 2, h * 0.365);
+  const grad = ctx.createLinearGradient(w * 0.18, h * 0.36, w * 0.82, h * 0.44);
+  grad.addColorStop(0.0, chapter.accentFrom);
+  grad.addColorStop(1.0, chapter.accentTo);
+  ctx.fillStyle = grad;
+  ctx.fillText(chapter.title, w / 2, h * 0.40);
   ctx.restore();
 
-  // 3. Curatorial Statement — calm, legible museum wall lettering
+  // 3. Thin quiet hairline
   ctx.save();
-  ctx.font = '400 33px "Inter", "Be Vietnam Pro", system-ui, sans-serif';
-  ctx.fillStyle = '#4B4036';
+  ctx.strokeStyle = 'rgba(138, 108, 78, 0.34)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.moveTo(w * 0.43, h * 0.52);
+  ctx.lineTo(w * 0.57, h * 0.52);
+  ctx.stroke();
+  ctx.restore();
+
+  // 4. Poetic subtitle / quote directly on the wall
+  ctx.save();
+  ctx.font = '400 36px "Inter", "Be Vietnam Pro", system-ui, sans-serif';
+  ctx.fillStyle = '#4A3F35';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'top';
 
-  const maxTextWidth = w * 0.78;
-  const lines = wrapTextLines(ctx, exhibition.statement, maxTextWidth);
-  const lineHeight = 54;
-  let y = h * 0.49;
-
+  const lines = wrapTextLines(ctx, `“${chapter.subtitle}”`, w * 0.78);
+  const lineHeight = 56;
+  let y = h * 0.59;
   for (const line of lines) {
     ctx.fillText(line, w / 2, y);
     y += lineHeight;
@@ -132,23 +164,23 @@ function drawSignageCanvas(
 }
 
 /**
- * Creates a curved cylinder-arc segment hugging the inner gallery pillar at `radius`
- * centered at `BRAND_WALL_ANGLE` so text and 3D bronze lettering follow the wall curvature
- * with zero distortion and zero clipping.
+ * Creates a precision curved cylinder-arc segment hugging the inner gallery pillar
+ * at `angle` so typography follows the wall curvature with zero distortion or clipping.
  */
 function createCurvedArcGeometry(
   radius: number,
+  angle: number,
   arcWidth: number,
   height: number,
 ): THREE.CylinderGeometry {
   const thetaLength = arcWidth / radius;
-  const cylCenterTheta = Math.PI / 2 - BRAND_WALL_ANGLE;
+  const cylCenterTheta = Math.PI / 2 - angle;
   const thetaStart = cylCenterTheta - thetaLength / 2;
   return new THREE.CylinderGeometry(
     radius,
     radius,
     height,
-    28,
+    24,
     1,
     true,
     thetaStart,
@@ -157,10 +189,12 @@ function createCurvedArcGeometry(
 }
 
 /**
- * Phase 3 — Brand Identity & Exhibition Signage Wall (Quiet Luxury Gallery).
- * Mounts a 3D embossed matte-bronze "L'ARTIQUE" wordmark with soft wall contact shadow,
- * followed by the "Mùa Nắng Hạ" collection title and curatorial statement directly on the
- * curved inner plaster wall at the start of the exhibition tour.
+ * Phase 3 — Gallery Storytelling & Brand Identity (Quiet Luxury Gallery).
+ * Distributes 4 distinct curatorial typography zones evenly around the circular corridor:
+ *   Zone 01: 3D Embossed Matte-Bronze "L'ARTIQUE" wordmark + quiet collection title
+ *   Zone 02: "Sắc màu mùa hạ" (floral & greenery section)
+ *   Zone 03: "Hương vị mùa hè" (fruit & still-life section)
+ *   Zone 04: "Dư âm mùa nắng" (closing poetic quote)
  */
 export class GalleryBrandWall {
   private readonly rootGroup = new THREE.Group();
@@ -174,20 +208,36 @@ export class GalleryBrandWall {
   }
 
   public mount(scene: THREE.Scene, maxAnisotropy: number): void {
-    const logoArcH = 0.34;
-    const logoCenterY = PRINT_Y + 0.62;
+    this.mountZone01BrandLogo(maxAnisotropy);
 
-    // 1. Soft wall contact shadow behind the 3D embossed L'ARTIQUE bronze lettering
+    for (const chapter of this.exhibition.chapters) {
+      this.mountStorytellingChapter(chapter, maxAnisotropy);
+    }
+
+    scene.add(this.rootGroup);
+  }
+
+  private mountZone01BrandLogo(maxAnisotropy: number): void {
+    const angle = this.exhibition.brandWallGapIndex * INNER_STEP;
+    const logoArcH = 0.34;
+    const logoCenterY = PRINT_Y + 0.14;
+
+    // 1. Soft wall contact shadow behind the 3D bronze logo
     const shadowCanvas = document.createElement('canvas');
     shadowCanvas.width = 1024;
     shadowCanvas.height = 256;
-    drawLogoCanvas(shadowCanvas, this.exhibition.brandName, 'rgba(42, 31, 20, 0.38)', 7);
+    drawLogoCanvas(shadowCanvas, this.exhibition.brandName, 'rgba(42, 31, 20, 0.36)', 7);
 
     const shadowTex = new THREE.CanvasTexture(shadowCanvas);
     shadowTex.colorSpace = THREE.SRGBColorSpace;
     shadowTex.anisotropy = maxAnisotropy;
 
-    const shadowGeo = createCurvedArcGeometry(ROOM_RIN + 0.011, ARC_WIDTH_M, logoArcH);
+    const shadowGeo = createCurvedArcGeometry(
+      ROOM_RIN + 0.011,
+      angle,
+      LOGO_ARC_WIDTH_M,
+      logoArcH,
+    );
     const shadowMat = new THREE.MeshBasicMaterial({
       map: shadowTex,
       transparent: true,
@@ -196,13 +246,13 @@ export class GalleryBrandWall {
       side: THREE.FrontSide,
     });
     const shadowMesh = new THREE.Mesh(shadowGeo, shadowMat);
-    shadowMesh.position.y = logoCenterY - 0.014;
-    shadowMesh.rotation.y = -0.0009; // Subtle directional shadow offset
+    shadowMesh.position.y = logoCenterY - 0.013;
+    shadowMesh.rotation.y = -0.0009;
     shadowMesh.renderOrder = 2;
     this.rootGroup.add(shadowMesh);
     this.disposables.push(shadowTex, shadowGeo, shadowMat);
 
-    // 2. 3D Embossed Matte Bronze Logo (multi-layer curved relief stack: 1.5cm physical depth)
+    // 2. 3D Embossed Matte-Bronze L'ARTIQUE wordmark (5-layer curved relief stack)
     const sideCanvas = document.createElement('canvas');
     sideCanvas.width = 1024;
     sideCanvas.height = 256;
@@ -221,14 +271,13 @@ export class GalleryBrandWall {
     faceTex.colorSpace = THREE.SRGBColorSpace;
     faceTex.anisotropy = maxAnisotropy;
 
-    // Matte brushed dark-bronze material (no neon, no mirror sheen)
     const bronzeSideMat = new THREE.MeshStandardMaterial({
       map: sideTex,
       transparent: true,
       alphaTest: 0.25,
       roughness: 0.64,
       metalness: 0.42,
-      envMapIntensity: 0.45,
+      envMapIntensity: 0.44,
       side: THREE.FrontSide,
     });
     const bronzeFaceMat = new THREE.MeshStandardMaterial({
@@ -237,7 +286,7 @@ export class GalleryBrandWall {
       alphaTest: 0.25,
       roughness: 0.52,
       metalness: 0.48,
-      envMapIntensity: 0.58,
+      envMapIntensity: 0.56,
       side: THREE.FrontSide,
     });
     this.disposables.push(sideTex, faceTex, bronzeSideMat, bronzeFaceMat);
@@ -246,57 +295,102 @@ export class GalleryBrandWall {
     for (let i = 0; i < reliefLayers; i++) {
       const isFront = i === reliefLayers - 1;
       const layerRadius = ROOM_RIN + 0.015 + i * 0.0038;
-      const geo = createCurvedArcGeometry(layerRadius, ARC_WIDTH_M, logoArcH);
+      const geo = createCurvedArcGeometry(
+        layerRadius,
+        angle,
+        LOGO_ARC_WIDTH_M,
+        logoArcH,
+      );
       const mesh = new THREE.Mesh(geo, isFront ? bronzeFaceMat : bronzeSideMat);
       mesh.position.y = logoCenterY;
       this.rootGroup.add(mesh);
       this.disposables.push(geo);
     }
 
-    // 3. Collection Title ("Mùa Nắng Hạ") + Curatorial Statement directly on the curved wall
-    const signageCanvas = document.createElement('canvas');
-    signageCanvas.width = 1024;
-    signageCanvas.height = 1024;
-    drawSignageCanvas(signageCanvas, this.exhibition);
+    // 3. Quiet collection sub-caption beneath the logo (ample breathing room)
+    const subCanvas = document.createElement('canvas');
+    subCanvas.width = 1024;
+    subCanvas.height = 256;
+    drawBrandSubcaptionCanvas(subCanvas, this.exhibition.collectionTitle);
 
-    const signageTex = new THREE.CanvasTexture(signageCanvas);
-    signageTex.colorSpace = THREE.SRGBColorSpace;
-    signageTex.anisotropy = maxAnisotropy;
-    signageTex.generateMipmaps = true;
-    signageTex.minFilter = THREE.LinearMipmapLinearFilter;
+    const subTex = new THREE.CanvasTexture(subCanvas);
+    subTex.colorSpace = THREE.SRGBColorSpace;
+    subTex.anisotropy = maxAnisotropy;
 
-    const signageGeo = createCurvedArcGeometry(
+    const subGeo = createCurvedArcGeometry(
       ROOM_RIN + 0.013,
-      ARC_WIDTH_M,
-      PANEL_HEIGHT_M,
+      angle,
+      LOGO_ARC_WIDTH_M * 0.86,
+      0.26,
     );
-    const signageMat = new THREE.MeshBasicMaterial({
-      map: signageTex,
+    const subMat = new THREE.MeshBasicMaterial({
+      map: subTex,
       transparent: true,
       depthWrite: false,
       fog: true,
       toneMapped: false,
       side: THREE.FrontSide,
     });
-    const signageMesh = new THREE.Mesh(signageGeo, signageMat);
-    signageMesh.position.y = PRINT_Y + 0.02;
-    signageMesh.renderOrder = 3;
-    this.rootGroup.add(signageMesh);
-    this.disposables.push(signageTex, signageGeo, signageMat);
+    const subMesh = new THREE.Mesh(subGeo, subMat);
+    subMesh.position.y = logoCenterY - 0.28;
+    subMesh.renderOrder = 3;
+    this.rootGroup.add(subMesh);
+    this.disposables.push(subTex, subGeo, subMat);
 
-    // Register font-ready redraw so Playfair Display & Vietnamese diacritics render razor-sharp
     this.redrawCallbacks.push(() => {
-      drawLogoCanvas(shadowCanvas, this.exhibition.brandName, 'rgba(42, 31, 20, 0.38)', 7);
+      drawLogoCanvas(shadowCanvas, this.exhibition.brandName, 'rgba(42, 31, 20, 0.36)', 7);
       drawLogoCanvas(sideCanvas, this.exhibition.brandName, '#4A3828');
       drawLogoCanvas(faceCanvas, this.exhibition.brandName, '#6E553D');
-      drawSignageCanvas(signageCanvas, this.exhibition);
+      drawBrandSubcaptionCanvas(subCanvas, this.exhibition.collectionTitle);
       shadowTex.needsUpdate = true;
       sideTex.needsUpdate = true;
       faceTex.needsUpdate = true;
-      signageTex.needsUpdate = true;
+      subTex.needsUpdate = true;
     });
+  }
 
-    scene.add(this.rootGroup);
+  private mountStorytellingChapter(
+    chapter: ExhibitionChapter,
+    maxAnisotropy: number,
+  ): void {
+    const angle = chapter.wallGapIndex * INNER_STEP;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = 1024;
+    canvas.height = 768;
+    drawChapterCanvas(canvas, chapter);
+
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = maxAnisotropy;
+    tex.generateMipmaps = true;
+    tex.minFilter = THREE.LinearMipmapLinearFilter;
+
+    const geo = createCurvedArcGeometry(
+      ROOM_RIN + 0.013,
+      angle,
+      CHAPTER_ARC_WIDTH_M,
+      1.08,
+    );
+    const mat = new THREE.MeshBasicMaterial({
+      map: tex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      toneMapped: false,
+      side: THREE.FrontSide,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.y = PRINT_Y + 0.04;
+    mesh.renderOrder = 3;
+
+    this.rootGroup.add(mesh);
+    this.disposables.push(tex, geo, mat);
+
+    this.redrawCallbacks.push(() => {
+      drawChapterCanvas(canvas, chapter);
+      tex.needsUpdate = true;
+    });
   }
 
   public redraw(): void {

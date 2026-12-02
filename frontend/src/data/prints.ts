@@ -29,10 +29,23 @@ export type PrintCategoryId =
 
 export type PrintCategoryFilter = 'all' | PrintCategoryId;
 
+export interface ExhibitionChapter {
+  id: string;
+  indexLabel: string;
+  title: string;
+  subtitle: string;
+  /** Open inner-wall gap index k in [0..23] (angle = k * 2pi / 24). */
+  wallGapIndex: number;
+  accentFrom: string;
+  accentTo: string;
+}
+
 export interface ExhibitionMetadata {
   brandName: string;
   collectionTitle: string;
   statement: string;
+  brandWallGapIndex: number;
+  chapters: readonly ExhibitionChapter[];
 }
 
 export const ACTIVE_EXHIBITION: ExhibitionMetadata = {
@@ -40,6 +53,36 @@ export const ACTIVE_EXHIBITION: ExhibitionMetadata = {
   collectionTitle: 'Mùa Nắng Hạ',
   statement:
     'Một mùa hè được kể bằng sắc màu, ánh sáng và những khoảnh khắc bình dị. Mỗi tác phẩm là một lát cắt của ký ức, nơi vẻ đẹp của cuộc sống thường ngày được lưu giữ qua nghệ thuật.',
+  brandWallGapIndex: 1, // Opening chapter at the start of the tour (~15°)
+  chapters: [
+    {
+      id: 'sac-mau-mua-ha',
+      indexLabel: '02',
+      title: 'Sắc màu mùa hạ',
+      subtitle: 'Nơi thiên nhiên kể chuyện bằng màu sắc.',
+      wallGapIndex: 7, // ~105° — alongside floral & botanical paintings
+      accentFrom: '#C6662A',
+      accentTo: '#9E3E1F',
+    },
+    {
+      id: 'huong-vi-mua-he',
+      indexLabel: '03',
+      title: 'Hương vị mùa hè',
+      subtitle: 'Những điều bình dị trở thành ký ức rực rỡ.',
+      wallGapIndex: 13, // ~195° — alongside fruit & still-life paintings
+      accentFrom: '#852D1E',
+      accentTo: '#BA5626',
+    },
+    {
+      id: 'du-am-mua-nang',
+      indexLabel: '04',
+      title: 'Dư âm mùa nắng',
+      subtitle: 'Mùa hè đi qua, nghệ thuật giữ lại sắc màu.',
+      wallGapIndex: 19, // ~285° — closing transition chapter of the circular tour
+      accentFrom: '#764830',
+      accentTo: '#B25E2C',
+    },
+  ],
 };
 
 export interface PrintCategoryInfo {

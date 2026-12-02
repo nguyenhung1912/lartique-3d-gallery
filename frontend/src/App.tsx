@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import React, { useCallback, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowUpIcon,
   BagDrawer,
@@ -85,6 +85,8 @@ function GalleryApp() {
   } = useFlyTransition();
 
   const [galleryFooterOpen, setGalleryFooterOpen] = useState(false);
+  const [isGalleryScrolling, setIsGalleryScrolling] = useState(false);
+  const scrollIdleTimerRef = useRef<number | null>(null);
   const [selectedCategory, setSelectedCategory] =
     useState<PrintCategoryFilter>('all');
   const galleryFooterRef = useRef<HTMLElement | null>(null);
@@ -196,8 +198,51 @@ function GalleryApp() {
 
   const isSolidNav = activeView !== 'gallery' || galleryFooterOpen;
 
+  // Fade out HUD & NavBar smoothly while scrolling through the 3D gallery, fade back in when idle
+  useEffect(() => {
+    const canImmersiveFade = activeView === 'gallery' && !isAnyModalOpen;
+    if (!canImmersiveFade) {
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+        scrollIdleTimerRef.current = null;
+      }
+      setIsGalleryScrolling(false);
+      return;
+    }
+
+    const triggerScrollFade = () => {
+      setIsGalleryScrolling(true);
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+      }
+      scrollIdleTimerRef.current = window.setTimeout(() => {
+        setIsGalleryScrolling(false);
+        scrollIdleTimerRef.current = null;
+      }, 650);
+    };
+
+    window.addEventListener('wheel', triggerScrollFade, { passive: true });
+    window.addEventListener('touchmove', triggerScrollFade, { passive: true });
+
+    return () => {
+      window.removeEventListener('wheel', triggerScrollFade);
+      window.removeEventListener('touchmove', triggerScrollFade);
+      if (scrollIdleTimerRef.current !== null) {
+        window.clearTimeout(scrollIdleTimerRef.current);
+        scrollIdleTimerRef.current = null;
+      }
+    };
+  }, [activeView, isAnyModalOpen]);
+
+  const rootClassName = [
+    sceneControls.introReady ? 'intro-ready' : '',
+    isGalleryScrolling ? 'is-scrolling-immersive' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+
   return (
-    <div className={sceneControls.introReady ? 'intro-ready' : ''}>
+    <div className={rootClassName}>
       <NavBar
         isSolid={isSolidNav}
         activeView={activeView}

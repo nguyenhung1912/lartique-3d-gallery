@@ -79,7 +79,11 @@ header.nav {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid rgba(26, 23, 38, 0.1);
-  transition: background-color 0.3s ease, border-color 0.3s ease;
+  transition:
+    background-color 0.3s ease,
+    border-color 0.3s ease,
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 header.nav.is-solid {
@@ -292,12 +296,30 @@ main#gallery.cursor-pointer {
   pointer-events: none;
   opacity: 1;
   visibility: visible;
-  transition: opacity 0.3s ease, visibility 0.3s ease;
+  transition:
+    opacity 0.45s cubic-bezier(0.22, 1, 0.36, 1),
+    visibility 0.45s ease;
 }
 
 .gui.is-hidden {
   opacity: 0;
   visibility: hidden;
+}
+
+/* Immersive scroll mode: gently fade out NavBar & HUD while scrolling 3D gallery */
+.is-scrolling-immersive header.nav {
+  opacity: 0;
+  transform: translateY(-8px);
+  pointer-events: none;
+}
+
+.is-scrolling-immersive .gui {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.is-scrolling-immersive .gui * {
+  pointer-events: none !important;
 }
 
 .gui-arrows {

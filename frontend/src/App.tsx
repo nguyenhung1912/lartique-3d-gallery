@@ -218,7 +218,7 @@ function GalleryApp() {
       scrollIdleTimerRef.current = window.setTimeout(() => {
         setIsGalleryScrolling(false);
         scrollIdleTimerRef.current = null;
-      }, 900);
+      }, 1100);
     };
 
     window.addEventListener('wheel', triggerScrollFade, { passive: true });

@@ -302,7 +302,6 @@ export class GallerySceneController {
 
     this.buildRoom();
     this.loadArtworkSheet();
-    this.loadPictureLights();
     void this.furnitureController.mount(
       this.scene,
       this.renderer.capabilities.getMaxAnisotropy(),
@@ -527,10 +526,22 @@ export class GallerySceneController {
 
     const frameGeo = new THREE.BoxGeometry(PRINT_W + 0.07, PRINT_H + 0.07, 0.06);
     const frameMat = new THREE.MeshStandardMaterial({
-      color: 0xc5a570,
-      roughness: 0.44,
-      metalness: 0.28,
-      envMapIntensity: 0.78,
+      color: 0xc9b086,
+      roughness: 0.56,
+      metalness: 0.16,
+      envMapIntensity: 0.48,
+    });
+
+    // Concealed warm 3000K museum light wash above each artwork (no visible lamp hardware)
+    const washGeo = new THREE.PlaneGeometry(PRINT_W * 1.48, PRINT_H * 1.38);
+    const washTex = createWarm3000KWashTexture();
+    const washMat = new THREE.MeshBasicMaterial({
+      map: washTex,
+      transparent: true,
+      opacity: 0.72,
+      depthWrite: false,
+      fog: true,
+      toneMapped: false,
     });
 
     const printGeo = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
@@ -547,6 +558,9 @@ export class GallerySceneController {
       shadowMat,
       frameGeo,
       frameMat,
+      washGeo,
+      washTex,
+      washMat,
       printGeo,
       labelGeo,
     );
@@ -602,6 +616,10 @@ export class GallerySceneController {
       halo.position.set(0, PRINT_Y + 0.05, 0.005);
       halo.renderOrder = 1;
 
+      const wash = new THREE.Mesh(washGeo, washMat);
+      wash.position.set(0, PRINT_Y + 0.14, 0.008);
+      wash.renderOrder = 1;
+
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
       shadow.position.set(0.03, PRINT_Y - 0.055, 0.012);
       shadow.renderOrder = 2;
@@ -622,7 +640,7 @@ export class GallerySceneController {
       );
       label.renderOrder = 3;
 
-      group.add(halo, shadow, frame, printMesh, label);
+      group.add(halo, wash, shadow, frame, printMesh, label);
       this.scene.add(group);
       this.printGroups.push(group);
       this.printMeshes.push(printMesh);

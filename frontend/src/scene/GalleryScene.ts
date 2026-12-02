@@ -10,6 +10,14 @@ import {
   PictureLightLibrary,
 } from './PictureLight3D';
 import {
+  createCoveLightWashTexture,
+  createFrameDropShadowTexture,
+  createIvoryPlasterPBR,
+  createSoftWallWashTexture,
+  createTravertineFloorPBR,
+  createWarmGalleryEnvironment,
+} from './GalleryMaterials';
+import {
   CameraPose,
   computeSmoothWalkAngle,
   easeOutExpo,
@@ -89,66 +97,6 @@ function isSoftwareRenderer(gl: WebGLRenderingContext | WebGL2RenderingContext):
   } catch {
     return false;
   }
-}
-
-function createVerticalGradientTexture(
-  stops: Array<[number, string]>,
-  maxAnisotropy: number,
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 4;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  for (const [offset, color] of stops) {
-    grad.addColorStop(offset, color);
-  }
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 4, 256);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  return tex;
-}
-
-function createFloorTexture(maxAnisotropy: number): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 512;
-  canvas.height = 512;
-  const ctx = canvas.getContext('2d')!;
-  const innerRadius = (256 * ROOM_RIN) / ROOM_R;
-  ctx.fillStyle = '#EDD6B0';
-  ctx.fillRect(0, 0, 512, 512);
-  const grad = ctx.createRadialGradient(256, 256, innerRadius, 256, 256, 256);
-  grad.addColorStop(0, '#EDD6B0');
-  grad.addColorStop(0.55, '#F3E1C3');
-  grad.addColorStop(1, '#EFDAB8');
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 512, 512);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = maxAnisotropy;
-  return tex;
-}
-
-function createRadialTexture(
-  innerColor: string,
-  innerStop: number,
-  outerColor: string,
-): THREE.CanvasTexture {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d')!;
-  const grad = ctx.createRadialGradient(128, 128, 0, 128, 128, 128);
-  grad.addColorStop(0, innerColor);
-  grad.addColorStop(innerStop, innerColor);
-  grad.addColorStop(1, outerColor);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 256, 256);
-  const tex = new THREE.CanvasTexture(canvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
 }
 
 const LABEL_CANVAS_W = 1024;
@@ -312,22 +260,33 @@ export class GallerySceneController {
     );
     this.renderer.setSize(width, height);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.toneMapping = THREE.NoToneMapping;
+    // Phase 1: ACES Filmic tone mapping for smooth highlight roll-off without wall blowouts
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    this.renderer.toneMappingExposure = 1.0;
     this.renderer.domElement.className = 'gallery-canvas';
     this.renderer.domElement.setAttribute('data-testid', 'gallery-canvas');
     this.container.appendChild(this.renderer.domElement);
 
     this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color('#FFF9EC');
-    this.scene.fog = new THREE.Fog('#FFF9EC', 10, 46);
+    this.scene.background = new THREE.Color('#F5EFE3');
+    this.scene.fog = new THREE.Fog('#F5EFE3', 12, 48);
+
+    // Lightweight warm PMREM studio environment for subtle travertine & champagne reflections
+    const envMap = createWarmGalleryEnvironment(this.renderer);
+    this.scene.environment = envMap;
+    this.disposables.push(envMap);
 
     const fov = width >= height ? 56 : 70;
     this.camera = new THREE.PerspectiveCamera(fov, width / height, 0.05, 100);
 
-    // Spec lights (kept for parity)
-    const hemi = new THREE.HemisphereLight(0xfffdf6, 0xe9cfa6, 1.55);
-    const amb = new THREE.AmbientLight(0xfff6e6, 0.55);
-    this.scene.add(hemi, amb);
+    // Balanced museum ambient & sculptural directional lighting (3200K warm Ivory/Sand)
+    const hemi = new THREE.HemisphereLight(0xfff6e8, 0xdcc8ab, 0.92);
+    const amb = new THREE.AmbientLight(0xfff4e4, 0.28);
+    const keyDir = new THREE.DirectionalLight(0xfff1da, 0.46);
+    keyDir.position.set(12, 18, 10);
+    const fillDir = new THREE.DirectionalLight(0xfae8ce, 0.3);
+    fillDir.position.set(-12, 16, -10);
+    this.scene.add(hemi, amb, keyDir, fillDir);
 
     const walkOffset = getWalkOffset(this.isPortraitSmall);
     const startWalk = getWalkPose(walkOffset, this.isPortraitSmall);
@@ -372,76 +331,173 @@ export class GallerySceneController {
   private buildRoom() {
     const maxAniso = this.renderer.capabilities.getMaxAnisotropy();
 
-    // Outer wall
+    // Phase 1 PBR Materials: Fine Ivory Plaster (#F5EFE3) & Cream Travertine Stone
+    const plasterPBR = createIvoryPlasterPBR(maxAniso);
+    const travertinePBR = createTravertineFloorPBR(maxAniso);
+    this.disposables.push(...plasterPBR.disposables, ...travertinePBR.disposables);
+
+    // Outer curved wall (Ivory #F5EFE3 Venetian matte plaster)
     const outerGeo = new THREE.CylinderGeometry(ROOM_R, ROOM_R, ROOM_H, 160, 1, true);
-    const outerTex = createVerticalGradientTexture(
-      [
-        [0, '#F5EBD8'],
-        [0.2, '#FBF3E3'],
-        [0.6, '#FBF3E3'],
-        [0.86, '#F8EDD9'],
-        [1, '#EFDFC4'],
-      ],
-      maxAniso,
-    );
-    const outerMat = new THREE.MeshBasicMaterial({
-      map: outerTex,
-      side: THREE.BackSide,
-    });
-    const outerMesh = new THREE.Mesh(outerGeo, outerMat);
+    const outerMesh = new THREE.Mesh(outerGeo, plasterPBR.outerMaterial);
     outerMesh.position.y = ROOM_H / 2;
     this.scene.add(outerMesh);
-    this.disposables.push(outerGeo, outerTex, outerMat);
+    this.disposables.push(outerGeo);
 
-    // Inner pillar
+    // Inner curved pillar (Ivory #F5EFE3 Venetian matte plaster)
     const innerGeo = new THREE.CylinderGeometry(ROOM_RIN, ROOM_RIN, ROOM_H, 120, 1, true);
-    const innerTex = createVerticalGradientTexture(
-      [
-        [0, '#F7EEDD'],
-        [0.3, '#FFFAF0'],
-        [0.8, '#FDF5E6'],
-        [1, '#F1E1C6'],
-      ],
-      maxAniso,
-    );
-    const innerMat = new THREE.MeshBasicMaterial({
-      map: innerTex,
-      side: THREE.FrontSide,
-    });
-    const innerMesh = new THREE.Mesh(innerGeo, innerMat);
+    const innerMesh = new THREE.Mesh(innerGeo, plasterPBR.innerMaterial);
     innerMesh.position.y = ROOM_H / 2;
     this.scene.add(innerMesh);
-    this.disposables.push(innerGeo, innerTex, innerMat);
+    this.disposables.push(innerGeo);
 
-    // Floor
+    // Travertine Stone Floor (subtle satin sheen, non-mirror)
     const floorGeo = new THREE.CircleGeometry(ROOM_R, 160);
-    const floorTex = createFloorTexture(maxAniso);
-    const floorMat = new THREE.MeshBasicMaterial({ map: floorTex });
-    const floorMesh = new THREE.Mesh(floorGeo, floorMat);
+    const floorMesh = new THREE.Mesh(floorGeo, travertinePBR.material);
     floorMesh.rotation.x = -Math.PI / 2;
     floorMesh.position.y = 0;
     this.scene.add(floorMesh);
-    this.disposables.push(floorGeo, floorTex, floorMat);
+    this.disposables.push(floorGeo);
 
-    // Ceiling
+    // Matte Ivory Ceiling
     const ceilGeo = new THREE.CircleGeometry(ROOM_R, 160);
-    const ceilMat = new THREE.MeshBasicMaterial({
-      color: 0xfaf1e0,
-      side: THREE.BackSide,
-    });
-    const ceilMesh = new THREE.Mesh(ceilGeo, ceilMat);
+    const ceilMesh = new THREE.Mesh(ceilGeo, plasterPBR.ceilingMaterial);
     ceilMesh.rotation.x = -Math.PI / 2;
     ceilMesh.position.y = ROOM_H;
     this.scene.add(ceilMesh);
-    this.disposables.push(ceilGeo, ceilMat);
+    this.disposables.push(ceilGeo);
+
+    // Subtle Sand-Champagne architectural baseboards along floor-wall seams
+    const baseboardMat = new THREE.MeshStandardMaterial({
+      color: 0xd8c3a0,
+      roughness: 0.52,
+      metalness: 0.16,
+      envMapIntensity: 0.55,
+      side: THREE.DoubleSide,
+    });
+    const outerBaseGeo = new THREE.CylinderGeometry(
+      ROOM_R - 0.015,
+      ROOM_R - 0.015,
+      0.095,
+      160,
+      1,
+      true,
+    );
+    const outerBase = new THREE.Mesh(outerBaseGeo, baseboardMat);
+    outerBase.position.y = 0.0475;
+
+    const innerBaseGeo = new THREE.CylinderGeometry(
+      ROOM_RIN + 0.015,
+      ROOM_RIN + 0.015,
+      0.095,
+      120,
+      1,
+      true,
+    );
+    const innerBase = new THREE.Mesh(innerBaseGeo, baseboardMat);
+    innerBase.position.y = 0.0475;
+    this.scene.add(outerBase, innerBase);
+    this.disposables.push(baseboardMat, outerBaseGeo, innerBaseGeo);
+
+    // Recessed Curved Ceiling Cove Lighting (3200K warm indirect glow, no camera obstruction)
+    const coveTrimMat = new THREE.MeshStandardMaterial({
+      color: 0xc2a572,
+      roughness: 0.44,
+      metalness: 0.32,
+      envMapIntensity: 0.65,
+      side: THREE.DoubleSide,
+    });
+    const coveEmitMat = new THREE.MeshBasicMaterial({
+      color: 0xfff0d4,
+      side: THREE.DoubleSide,
+      toneMapped: false,
+    });
+    const coveWashTex = createCoveLightWashTexture(maxAniso);
+    const outerCoveWashMat = new THREE.MeshBasicMaterial({
+      map: coveWashTex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.BackSide,
+      toneMapped: false,
+    });
+    const innerCoveWashMat = new THREE.MeshBasicMaterial({
+      map: coveWashTex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.FrontSide,
+      toneMapped: false,
+    });
+
+    // Outer wall recessed cove cornice + warm indirect strip + downward soft wash
+    const outerCorniceGeo = new THREE.RingGeometry(ROOM_R - 0.24, ROOM_R - 0.08, 160);
+    const outerCornice = new THREE.Mesh(outerCorniceGeo, coveTrimMat);
+    outerCornice.rotation.x = Math.PI / 2;
+    outerCornice.position.y = ROOM_H - 0.085;
+
+    const outerStripGeo = new THREE.RingGeometry(ROOM_R - 0.095, ROOM_R - 0.01, 160);
+    const outerStrip = new THREE.Mesh(outerStripGeo, coveEmitMat);
+    outerStrip.rotation.x = Math.PI / 2;
+    outerStrip.position.y = ROOM_H - 0.015;
+
+    const outerWashGeo = new THREE.CylinderGeometry(
+      ROOM_R - 0.025,
+      ROOM_R - 0.025,
+      1.35,
+      160,
+      1,
+      true,
+    );
+    const outerWash = new THREE.Mesh(outerWashGeo, outerCoveWashMat);
+    outerWash.position.y = ROOM_H - 0.69;
+
+    // Inner pillar recessed cove cornice + warm indirect strip + downward soft wash
+    const innerCorniceGeo = new THREE.RingGeometry(ROOM_RIN + 0.08, ROOM_RIN + 0.22, 120);
+    const innerCornice = new THREE.Mesh(innerCorniceGeo, coveTrimMat);
+    innerCornice.rotation.x = Math.PI / 2;
+    innerCornice.position.y = ROOM_H - 0.085;
+
+    const innerStripGeo = new THREE.RingGeometry(ROOM_RIN + 0.01, ROOM_RIN + 0.095, 120);
+    const innerStrip = new THREE.Mesh(innerStripGeo, coveEmitMat);
+    innerStrip.rotation.x = Math.PI / 2;
+    innerStrip.position.y = ROOM_H - 0.015;
+
+    const innerWashGeo = new THREE.CylinderGeometry(
+      ROOM_RIN + 0.025,
+      ROOM_RIN + 0.025,
+      1.35,
+      120,
+      1,
+      true,
+    );
+    const innerWash = new THREE.Mesh(innerWashGeo, innerCoveWashMat);
+    innerWash.position.y = ROOM_H - 0.69;
+
+    this.scene.add(
+      outerCornice,
+      outerStrip,
+      outerWash,
+      innerCornice,
+      innerStrip,
+      innerWash,
+    );
+    this.disposables.push(
+      coveTrimMat,
+      coveEmitMat,
+      coveWashTex,
+      outerCoveWashMat,
+      innerCoveWashMat,
+      outerCorniceGeo,
+      outerStripGeo,
+      outerWashGeo,
+      innerCorniceGeo,
+      innerStripGeo,
+      innerWashGeo,
+    );
 
     // Shared geometries & materials for prints
-    const haloGeo = new THREE.PlaneGeometry(2.1 * PRINT_W, 1.75 * PRINT_H);
-    const haloTex = createRadialTexture(
-      'rgba(255,255,255,0.95)',
-      0.35,
-      'rgba(255,255,255,0)',
-    );
+    const haloGeo = new THREE.PlaneGeometry(1.9 * PRINT_W, 1.65 * PRINT_H);
+    const haloTex = createSoftWallWashTexture();
     const haloMat = new THREE.MeshBasicMaterial({
       map: haloTex,
       transparent: true,
@@ -449,12 +505,8 @@ export class GallerySceneController {
       fog: true,
     });
 
-    const shadowGeo = new THREE.PlaneGeometry(1.25 * PRINT_W, 1.18 * PRINT_H);
-    const shadowTex = createRadialTexture(
-      'rgba(120,90,50,0.28)',
-      0.25,
-      'rgba(120,90,50,0)',
-    );
+    const shadowGeo = new THREE.PlaneGeometry(1.32 * PRINT_W, 1.24 * PRINT_H);
+    const shadowTex = createFrameDropShadowTexture();
     const shadowMat = new THREE.MeshBasicMaterial({
       map: shadowTex,
       transparent: true,
@@ -463,7 +515,12 @@ export class GallerySceneController {
     });
 
     const frameGeo = new THREE.BoxGeometry(PRINT_W + 0.07, PRINT_H + 0.07, 0.06);
-    const frameMat = new THREE.MeshBasicMaterial({ color: 0xd3aa72 });
+    const frameMat = new THREE.MeshStandardMaterial({
+      color: 0xc5a570,
+      roughness: 0.44,
+      metalness: 0.28,
+      envMapIntensity: 0.78,
+    });
 
     const printGeo = new THREE.PlaneGeometry(PRINT_W, PRINT_H);
     const labelW = 1.32;
@@ -483,10 +540,13 @@ export class GallerySceneController {
       labelGeo,
     );
 
-    // 9 shared print materials & 9 shared label materials
+    // Shared print materials (toneMapped: false preserves faithful artwork colors) & label materials
     const labelMaterials: THREE.MeshBasicMaterial[] = [];
     for (let i = 0; i < PRINTS.length; i++) {
-      const pMat = new THREE.MeshBasicMaterial({ color: 0xf6ead8 });
+      const pMat = new THREE.MeshBasicMaterial({
+        color: 0xf6ead8,
+        toneMapped: false,
+      });
       this.printMaterials.push(pMat);
       this.disposables.push(pMat);
 
@@ -532,7 +592,7 @@ export class GallerySceneController {
       halo.renderOrder = 1;
 
       const shadow = new THREE.Mesh(shadowGeo, shadowMat);
-      shadow.position.set(0.05, PRINT_Y - 0.06, 0.01);
+      shadow.position.set(0.03, PRINT_Y - 0.055, 0.012);
       shadow.renderOrder = 2;
 
       const frame = new THREE.Mesh(frameGeo, frameMat);

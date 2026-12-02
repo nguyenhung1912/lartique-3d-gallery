@@ -728,22 +728,30 @@ export class GallerySceneController {
     const library = new PictureLightLibrary();
     library
       .loadTemplate()
-      .then((templateScene) => {
+      .then(({ scene: templateScene, maxDim }) => {
         if (this.isDestroyed) return;
 
         const washTex = createWarm3000KWashTexture();
         const washGeo = new THREE.PlaneGeometry(PRINT_W * 1.45, PRINT_H * 1.38);
-        this.disposables.push(washTex, washGeo);
+        const hitProxyGeo = new THREE.SphereGeometry(0.24, 10, 8);
+        this.disposables.push(washTex, washGeo, hitProxyGeo);
 
-        const mountY = PRINT_Y + PRINT_H / 2 + 0.2;
-        const mountZ = 0.015;
+        const mountY = PRINT_Y + PRINT_H / 2 + 0.22;
+        const mountZ = 0.04;
 
         for (const group of this.printGroups) {
-          const lamp = new PictureLightInstance(templateScene, washGeo, washTex, {
-            artworkWidth: PRINT_W,
-            artworkHeight: PRINT_H,
-            initialOn: true,
-          });
+          const lamp = new PictureLightInstance(
+            templateScene,
+            maxDim,
+            washGeo,
+            washTex,
+            hitProxyGeo,
+            {
+              artworkWidth: PRINT_W,
+              artworkHeight: PRINT_H,
+              initialOn: true,
+            },
+          );
           lamp.group.position.set(0, mountY, mountZ);
           group.add(lamp.group);
 
@@ -758,7 +766,7 @@ export class GallerySceneController {
         this.requestRender();
       })
       .catch((err) => {
-        console.warn('Could not load Gallery_Light_Pro.glb:', err);
+        console.warn('Could not load Round_Gallery_Spotlight.glb:', err);
       });
   }
 

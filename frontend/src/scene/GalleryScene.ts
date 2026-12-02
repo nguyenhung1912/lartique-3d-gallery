@@ -19,6 +19,7 @@ import {
   createTravertineFloorPBR,
   createWarmGalleryEnvironment,
 } from './GalleryMaterials';
+import { GalleryBrandWall } from './GalleryBrandWall';
 import {
   CameraPose,
   computeSmoothWalkAngle,
@@ -185,6 +186,7 @@ export class GallerySceneController {
   private printGroups: THREE.Group[] = [];
   private outerMeshes: THREE.Mesh[] = [];
   private lampInstances: PictureLightInstance[] = [];
+  private brandWall = new GalleryBrandWall();
   private lampHitMeshes: THREE.Mesh[] = [];
   private meshToLamp = new Map<THREE.Mesh, PictureLightInstance>();
   private printToLabelMesh = new Map<THREE.Mesh, THREE.Mesh>();
@@ -302,6 +304,10 @@ export class GallerySceneController {
     this.introFrom = { ...this.pose };
 
     this.buildRoom();
+    this.brandWall.mount(
+      this.scene,
+      this.renderer.capabilities.getMaxAnisotropy(),
+    );
     this.loadArtworkSheet();
     this.applyCameraPose(this.pose);
 
@@ -317,6 +323,7 @@ export class GallerySceneController {
       document.fonts.ready.then(() => {
         if (this.isDestroyed) return;
         this.redrawLabels();
+        this.brandWall.redraw();
         this.requestRender();
       });
     }
@@ -1604,6 +1611,7 @@ export class GallerySceneController {
     for (const lamp of this.lampInstances) {
       lamp.dispose();
     }
+    this.brandWall.dispose(this.scene);
     for (const item of this.disposables) {
       item.dispose();
     }

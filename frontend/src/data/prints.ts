@@ -29,6 +29,19 @@ export type PrintCategoryId =
 
 export type PrintCategoryFilter = 'all' | PrintCategoryId;
 
+export interface ExhibitionMetadata {
+  brandName: string;
+  collectionTitle: string;
+  statement: string;
+}
+
+export const ACTIVE_EXHIBITION: ExhibitionMetadata = {
+  brandName: "L'ARTIQUE",
+  collectionTitle: 'Mùa Nắng Hạ',
+  statement:
+    'Một mùa hè được kể bằng sắc màu, ánh sáng và những khoảnh khắc bình dị. Mỗi tác phẩm là một lát cắt của ký ức, nơi vẻ đẹp của cuộc sống thường ngày được lưu giữ qua nghệ thuật.',
+};
+
 export interface PrintCategoryInfo {
   id: PrintCategoryId;
   label: string;

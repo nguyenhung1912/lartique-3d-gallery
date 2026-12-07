@@ -22,6 +22,7 @@ import { ProjectedRect } from '../../scene/GalleryScene';
 import { BookmarkIcon, CubeIcon } from '../common/Icons';
 import { NavSectionModal } from '../layout/NavBar';
 import { PrintCrop } from './PrintCrop';
+import { RoomPreview, RoomSceneId } from './RoomPreview';
 import { SiteFooter } from '../layout/SiteFooter';
 
 interface PrintPageProps {
@@ -85,6 +86,7 @@ export function PrintPage({
   const [size, setSize] = useState<SizeOption>(SIZE_OPTIONS[0]);
   const [signature, setSignature] = useState<SignatureOption>(SIGNATURE_OPTIONS[0]);
   const [frame, setFrame] = useState<FrameOptionId>(FRAME_OPTIONS[0].id);
+  const [roomScene, setRoomScene] = useState<RoomSceneId>('wall');
   const [frameSwitching, setFrameSwitching] = useState(false);
   const [savePulseNonce, setSavePulseNonce] = useState(0);
   const [justAdded, setJustAdded] = useState(false);
@@ -105,9 +107,10 @@ export function PrintPage({
         ? 'frame-preview-canvas'
         : 'frame-preview-unframed';
 
-  // Reset quantity to 1 when switching prints
+  // Reset quantity and room view when switching prints
   useEffect(() => {
     setQuantity(1);
+    setRoomScene('wall');
   }, [printId]);
 
   useEffect(() => {
@@ -176,20 +179,18 @@ export function PrintPage({
     >
       <div className="page-wrap">
         <div className="page-left">
-          <div className="page-hero-stage">
-            <PrintCrop
-              ref={heroFrameRef}
-              printId={print.id}
-              className={`page-hero-frame ${heroFrameClass} ${frameSwitching ? 'is-frame-switching' : ''} ${isFlying ? 'is-flying-hidden' : ''}`}
-            />
-            <span
-              key={frame}
-              className={`page-frame-pill page-details-fade ${detailsShown ? 'is-shown' : ''}`}
-              data-testid="page-frame-pill"
-            >
-              {selectedFrameOption.label}
-            </span>
-          </div>
+          <RoomPreview
+            printId={print.id}
+            frame={frame}
+            size={size}
+            roomScene={roomScene}
+            frameSwitching={frameSwitching}
+            isFlying={isFlying}
+            detailsShown={detailsShown}
+            isOpen={isOpen}
+            heroFrameRef={heroFrameRef}
+            onSelectRoom={setRoomScene}
+          />
 
           <div
             className={`page-meta-row page-details-fade ${detailsShown ? 'is-shown' : ''}`}

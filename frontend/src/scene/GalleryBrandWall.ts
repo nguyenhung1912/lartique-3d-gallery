@@ -4,11 +4,18 @@ import {
   ExhibitionChapter,
   ExhibitionMetadata,
 } from '../data/prints';
-import { INNER_COUNT, PRINT_Y, ROOM_RIN } from '../utils/galleryMath';
+import { INNER_COUNT, PRINT_Y, ROOM_R, ROOM_RIN } from '../utils/galleryMath';
 
 const INNER_STEP = (2 * Math.PI) / INNER_COUNT; // Exact open-wall midpoints between inner prints: k * INNER_STEP
 const LOGO_ARC_WIDTH_M = 1.38; // Generous negative space inside the 1.75m open wall gap
 const CHAPTER_ARC_WIDTH_M = 1.44;
+// Six grand architectural brand friezes evenly spaced around the upper outer curved wall
+// so "L'ARTIQUE · Mùa Nắng Hạ" glides into view prominently as the visitor scrolls.
+const OUTER_FRIEZE_COUNT = 6;
+const OUTER_FRIEZE_BASE_ANGLE = -0.36;
+const OUTER_LOGO_ARC_WIDTH_M = 4.6;
+const OUTER_LOGO_HEIGHT_M = 1.02;
+const OUTER_LOGO_Y = 4.62;
 
 function wrapTextLines(
   ctx: CanvasRenderingContext2D,
@@ -164,19 +171,20 @@ function drawChapterCanvas(
 }
 
 /**
- * Creates a precision curved cylinder-arc segment hugging the inner gallery pillar
- * at `angle` so typography follows the wall curvature with zero distortion or clipping.
+ * Creates a precision curved cylinder-arc segment hugging either the inner pillar
+ * (facing outward) or the outer gallery wall (facing inward with flipped UVs so text reads left-to-right).
  */
 function createCurvedArcGeometry(
   radius: number,
   angle: number,
   arcWidth: number,
   height: number,
+  facingInward = false,
 ): THREE.CylinderGeometry {
   const thetaLength = arcWidth / radius;
   const cylCenterTheta = Math.PI / 2 - angle;
   const thetaStart = cylCenterTheta - thetaLength / 2;
-  return new THREE.CylinderGeometry(
+  const geo = new THREE.CylinderGeometry(
     radius,
     radius,
     height,
@@ -186,6 +194,14 @@ function createCurvedArcGeometry(
     thetaStart,
     thetaLength,
   );
+  if (facingInward) {
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) {
+      uv.setX(i, 1 - uv.getX(i));
+    }
+    uv.needsUpdate = true;
+  }
+  return geo;
 }
 
 /**
@@ -347,6 +363,90 @@ export class GalleryBrandWall {
       faceTex.needsUpdate = true;
       subTex.needsUpdate = true;
     });
+
+    // 4. Grand architectural L'ARTIQUE friezes on the upper outer curved wall (visible while scrolling)
+    const outerShadowMat = new THREE.MeshBasicMaterial({
+      map: shadowTex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      side: THREE.BackSide,
+    });
+    const outerSideMat = new THREE.MeshStandardMaterial({
+      map: sideTex,
+      transparent: true,
+      alphaTest: 0.25,
+      roughness: 0.62,
+      metalness: 0.44,
+      envMapIntensity: 0.48,
+      side: THREE.BackSide,
+    });
+    const outerFaceMat = new THREE.MeshStandardMaterial({
+      map: faceTex,
+      transparent: true,
+      alphaTest: 0.25,
+      roughness: 0.48,
+      metalness: 0.52,
+      envMapIntensity: 0.62,
+      side: THREE.BackSide,
+    });
+    const outerSubMat = new THREE.MeshBasicMaterial({
+      map: subTex,
+      transparent: true,
+      depthWrite: false,
+      fog: true,
+      toneMapped: false,
+      side: THREE.BackSide,
+    });
+    this.disposables.push(outerShadowMat, outerSideMat, outerFaceMat, outerSubMat);
+
+    const outerStep = (2 * Math.PI) / OUTER_FRIEZE_COUNT;
+    for (let k = 0; k < OUTER_FRIEZE_COUNT; k++) {
+      const friezeAngle = OUTER_FRIEZE_BASE_ANGLE + k * outerStep;
+
+      const outerShadowGeo = createCurvedArcGeometry(
+        ROOM_R - 0.014,
+        friezeAngle,
+        OUTER_LOGO_ARC_WIDTH_M,
+        OUTER_LOGO_HEIGHT_M,
+        true,
+      );
+      const outerShadowMesh = new THREE.Mesh(outerShadowGeo, outerShadowMat);
+      outerShadowMesh.position.y = OUTER_LOGO_Y - 0.032;
+      outerShadowMesh.rotation.y = 0.0014;
+      outerShadowMesh.renderOrder = 2;
+      this.rootGroup.add(outerShadowMesh);
+      this.disposables.push(outerShadowGeo);
+
+      for (let i = 0; i < reliefLayers; i++) {
+        const isFront = i === reliefLayers - 1;
+        const layerRadius = ROOM_R - 0.02 - i * 0.0065;
+        const geo = createCurvedArcGeometry(
+          layerRadius,
+          friezeAngle,
+          OUTER_LOGO_ARC_WIDTH_M,
+          OUTER_LOGO_HEIGHT_M,
+          true,
+        );
+        const mesh = new THREE.Mesh(geo, isFront ? outerFaceMat : outerSideMat);
+        mesh.position.y = OUTER_LOGO_Y;
+        this.rootGroup.add(mesh);
+        this.disposables.push(geo);
+      }
+
+      const outerSubGeo = createCurvedArcGeometry(
+        ROOM_R - 0.018,
+        friezeAngle,
+        OUTER_LOGO_ARC_WIDTH_M * 0.84,
+        0.68,
+        true,
+      );
+      const outerSubMesh = new THREE.Mesh(outerSubGeo, outerSubMat);
+      outerSubMesh.position.y = OUTER_LOGO_Y - 0.66;
+      outerSubMesh.renderOrder = 3;
+      this.rootGroup.add(outerSubMesh);
+      this.disposables.push(outerSubGeo);
+    }
   }
 
   private mountStorytellingChapter(

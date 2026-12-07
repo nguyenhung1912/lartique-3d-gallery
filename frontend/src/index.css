@@ -2698,13 +2698,13 @@ footer.site-footer {
 
 .artwork-story-card {
   position: fixed;
+  top: 96px;
   right: 28px;
-  bottom: 92px;
-  z-index: 19;
-  width: min(328px, calc(100vw - 56px));
-  padding: 16px 18px 14px;
+  z-index: 22;
+  width: min(312px, calc(100vw - 56px));
+  padding: 15px 17px 14px;
   border-radius: 14px;
-  background: rgba(252, 248, 240, 0.86);
+  background: rgba(252, 248, 240, 0.9);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border: 1px solid rgba(26, 23, 38, 0.11);
@@ -4195,9 +4195,10 @@ section#gallery-footer.is-open {
   }
 
   .artwork-story-card {
+    top: 74px;
     left: 16px;
     right: 16px;
-    bottom: 68px;
+    bottom: auto;
     width: auto;
     padding: 11px 13px 10px;
     border-radius: 11px;

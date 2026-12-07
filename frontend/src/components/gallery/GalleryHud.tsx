@@ -256,8 +256,6 @@ export function GalleryHud({
                 <span className="artwork-story-label">Chất liệu</span>
                 <span className="artwork-story-value">{focusedStory.medium}</span>
               </div>
-
-              <p className="artwork-story-source">{focusedStory.sourceNote}</p>
             </aside>
           )}
         </>

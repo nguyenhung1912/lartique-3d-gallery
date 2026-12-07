@@ -20,6 +20,7 @@ import {
   createWarmGalleryEnvironment,
 } from './GalleryMaterials';
 import { GalleryBrandWall } from './GalleryBrandWall';
+import { GallerySunlight } from './GallerySunlight';
 import {
   CameraPose,
   computeSmoothWalkAngle,
@@ -187,6 +188,7 @@ export class GallerySceneController {
   private outerMeshes: THREE.Mesh[] = [];
   private lampInstances: PictureLightInstance[] = [];
   private brandWall = new GalleryBrandWall();
+  private sunlight: GallerySunlight;
   private lampHitMeshes: THREE.Mesh[] = [];
   private meshToLamp = new Map<THREE.Mesh, PictureLightInstance>();
   private printToLabelMesh = new Map<THREE.Mesh, THREE.Mesh>();
@@ -304,6 +306,8 @@ export class GallerySceneController {
     this.introFrom = { ...this.pose };
 
     this.buildRoom();
+    this.sunlight = new GallerySunlight(this.scene);
+    this.sunlight.configure(this.isSmallScreen, this.isReducedMotion, this.isSoftwareGl);
     this.brandWall.mount(
       this.scene,
       this.renderer.capabilities.getMaxAnisotropy(),
@@ -1377,6 +1381,7 @@ export class GallerySceneController {
 
   private onResize = () => {
     this.syncMediaQueries();
+    this.sunlight.configure(this.isSmallScreen, this.isReducedMotion, this.isSoftwareGl);
     const width = window.innerWidth || 1440;
     const height = window.innerHeight || 900;
     this.camera.fov = width >= height ? 56 : 70;
@@ -1417,6 +1422,14 @@ export class GallerySceneController {
     this.requestRender();
   };
 
+  private onVisibilityChange = () => {
+    if (!document.hidden) {
+      this.lastFrameTime = 0;
+      this.dirty = true;
+      this.requestRender();
+    }
+  };
+
   private bindEvents() {
     const dom = this.renderer.domElement;
     dom.addEventListener('wheel', this.onWheel, { passive: false });
@@ -1427,6 +1440,7 @@ export class GallerySceneController {
     dom.addEventListener('webglcontextlost', this.onContextLost);
     dom.addEventListener('webglcontextrestored', this.onContextRestored);
     window.addEventListener('resize', this.onResize);
+    document.addEventListener('visibilitychange', this.onVisibilityChange);
     this.smallScreenMql.addEventListener?.('change', this.onResize);
     this.reducedMotionMql.addEventListener?.('change', this.onResize);
   }
@@ -1464,6 +1478,10 @@ export class GallerySceneController {
   private tick = (now: number) => {
     this.renderPending = false;
     if (this.isDestroyed) return;
+    if (document.hidden) {
+      this.lastFrameTime = 0;
+      return;
+    }
 
     const dt =
       this.lastFrameTime > 0
@@ -1546,11 +1564,13 @@ export class GallerySceneController {
       }
     }
 
-    if (!keepAnimating) {
+    const ambientAnimating = !this.isOverlayOpen && this.sunlight.update(dt, this.camera);
+
+    if (!keepAnimating && !ambientAnimating) {
       this.lastFrameTime = 0;
     }
 
-    if (this.dirty || keepAnimating) {
+    if (this.dirty || keepAnimating || ambientAnimating) {
       this.dirty = false;
       this.renderer.render(this.scene, this.camera);
     }
@@ -1576,7 +1596,7 @@ export class GallerySceneController {
       });
     }
 
-    if (keepAnimating && !this.isOverlayOpen) {
+    if ((keepAnimating || ambientAnimating) && !this.isOverlayOpen) {
       this.renderPending = true;
       if (this.isSoftwareGl) {
         this.scheduleAfterDraw(() => {
@@ -1585,6 +1605,12 @@ export class GallerySceneController {
             this.tick(performance.now());
           }
         });
+      } else if (!keepAnimating) {
+        // Idle daylight runs at 24/30fps; navigation retains the normal RAF path.
+        this.frameId = window.setTimeout(() => {
+          this.renderPending = false;
+          this.requestRender();
+        }, 1000 / (this.isSmallScreen ? 24 : 30));
       } else {
         this.frameId = requestAnimationFrame(this.tick);
       }
@@ -1605,6 +1631,7 @@ export class GallerySceneController {
     dom.removeEventListener('webglcontextlost', this.onContextLost);
     dom.removeEventListener('webglcontextrestored', this.onContextRestored);
     window.removeEventListener('resize', this.onResize);
+    document.removeEventListener('visibilitychange', this.onVisibilityChange);
     this.smallScreenMql.removeEventListener?.('change', this.onResize);
     this.reducedMotionMql.removeEventListener?.('change', this.onResize);
 
@@ -1612,6 +1639,7 @@ export class GallerySceneController {
       lamp.dispose();
     }
     this.brandWall.dispose(this.scene);
+    this.sunlight.dispose();
     for (const item of this.disposables) {
       item.dispose();
     }

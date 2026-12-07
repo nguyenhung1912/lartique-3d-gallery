@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1440" height="480" viewBox="0 0 1440 480" fill="none" role="img" aria-labelledby="title desc">
+  <title id="title">L'ARTIQUE — Art, a little closer.</title>
+  <desc id="desc">An ivory and blush editorial banner with an illustrated gallery arch, a golden sun, and a framed botanical print.</desc>
+  <defs>
+    <linearGradient id="wall" x1="1060" y1="50" x2="1060" y2="440" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F8E7D2"/>
+      <stop offset="1" stop-color="#EBCDB8"/>
+    </linearGradient>
+    <clipPath id="arch"><path d="M960 414V202a148 148 0 0 1 296 0v212Z"/></clipPath>
+  </defs>
+  <rect width="1440" height="480" rx="16" fill="#FFF9EC"/>
+  <path d="M56 56H1384M56 424H1384" stroke="#1A1726" stroke-opacity=".16"/>
+  <text x="70" y="100" fill="#766859" font-family="Arial, Helvetica, sans-serif" font-size="13" letter-spacing="4">AN IMMERSIVE ART EXPERIENCE</text>
+  <text x="64" y="221" fill="#1A1726" font-family="Georgia, 'Times New Roman', serif" font-size="96" letter-spacing="3">L'ARTIQUE</text>
+  <text x="70" y="283" fill="#4A445E" font-family="Georgia, 'Times New Roman', serif" font-size="33" font-style="italic">Art, a little closer.</text>
+  <text x="72" y="347" fill="#766859" font-family="Arial, Helvetica, sans-serif" font-size="15" letter-spacing="1">EXPLORE THE GALLERY. FIND YOUR PIECE.</text>
+  <rect x="72" y="375" width="8" height="8" rx="4" fill="#C6662A"/>
+  <text x="91" y="383" fill="#766859" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="2">3D GALLERY / FINE ART PRINTS</text>
+  <circle cx="1275" cy="132" r="55" fill="#FBE46D"/>
+  <path d="M929 414V202a179 179 0 0 1 358 0v212" fill="#F7D2D1"/>
+  <path d="M960 414V202a148 148 0 0 1 296 0v212Z" fill="url(#wall)"/>
+  <g clip-path="url(#arch)">
+    <path d="M960 360Q1108 325 1256 360V414H960Z" fill="#DBC3A5"/>
+    <path d="M1108 346V414M1015 352L984 414M1201 352L1232 414" stroke="#B59B7F" stroke-opacity=".45"/>
+    <rect x="1041" y="155" width="138" height="172" fill="#BC9573" opacity=".2"/>
+    <rect x="1033" y="147" width="138" height="172" fill="#79583F"/>
+    <rect x="1038" y="152" width="128" height="162" fill="#D5B390"/>
+    <rect x="1047" y="161" width="110" height="144" fill="#FFF9EC"/>
+    <rect x="1058" y="172" width="88" height="122" fill="#E8AD88"/>
+    <path d="M1058 256Q1102 242 1146 261V294H1058Z" fill="#F6D3A0"/>
+    <path d="M1102 250V206M1102 229L1081 215M1102 239L1121 218" stroke="#546444" stroke-width="3"/>
+    <ellipse cx="1080" cy="213" rx="12" ry="5" transform="rotate(30 1080 213)" fill="#66764F"/>
+    <ellipse cx="1122" cy="216" rx="13" ry="5" transform="rotate(-40 1122 216)" fill="#66764F"/>
+    <circle cx="1102" cy="200" r="13" fill="#FBE46D"/>
+    <circle cx="1102" cy="200" r="4" fill="#C6662A"/>
+    <path d="M1085 246H1119L1113 278H1091Z" fill="#395882"/>
+  </g>
+  <path d="M904 414H1310" stroke="#997C64" stroke-opacity=".5"/>
+  <text x="1370" y="393" fill="#766859" font-family="Arial, Helvetica, sans-serif" font-size="11" letter-spacing="3" transform="rotate(-90 1370 393)">THE ART OF EVERYDAY BEAUTY</text>
+</svg>

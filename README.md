@@ -1,131 +1,260 @@
-# Zestwell — 3D Curved Art Gallery & Shop
+![L'ARTIQUE — Art, a little closer.](./docs/images/readme-banner.svg)
 
-Dự án triển lãm tranh nghệ thuật 3D uốn cong (Curved 3D Gallery) và cửa hàng bán tranh in gouache, được xây dựng theo kiến trúc phân tách rõ ràng giữa **Frontend (React 19, Three.js, Vite 8, Tailwind CSS)** và **Backend (ExpressJS, TypeScript)**.
+<h1 align="center">L'ARTIQUE · 3D Art Gallery &amp; Print Shop</h1>
 
----
+<p align="center">
+  An immersive space for everyday beauty.<br>
+  Walk through a curved 3D gallery, discover gouache artwork, and make a print your own.
+</p>
 
-## 🏛️ Cấu trúc dự án (Monorepo)
+<p align="center">
+  <a href="#the-experience">Explore</a> &nbsp;·&nbsp;
+  <a href="#getting-started">Getting started</a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#api-reference">API</a> &nbsp;·&nbsp;
+  <a href="#deployment">Deployment</a>
+</p>
 
-```text
-zestwell-3d-gallery/
-├── backend/                             # ExpressJS REST API server (TypeScript)
-│   ├── src/
-│   │   ├── config/                      # Cấu hình môi trường & hằng số nghiệp vụ
-│   │   ├── controllers/                 # Tầng điều khiển HTTP request / response (SRP)
-│   │   ├── services/                    # Tầng nghiệp vụ thuần túy (Business Logic)
-│   │   ├── routes/                      # Định tuyến RESTful API
-│   │   ├── middleware/                  # Error handling, 404, request logger
-│   │   ├── data/                        # Catalog tranh & cấu hình data
-│   │   ├── types/                       # Backend TypeScript interfaces & DTOs
-│   │   ├── app.ts                       # Cấu hình Express app
-│   │   └── index.ts                     # Entry point khởi chạy server (port 5000)
-│   ├── package.json
-│   └── tsconfig.json
-│
-├── frontend/                            # React 19 + Three.js + Vite 8
-│   ├── src/
-│   │   ├── api/                         # API Client gọi backend qua Vite proxy (/api)
-│   │   ├── components/                  # Domain components (layout, gallery, print, bag, modals, common)
-│   │   ├── context/                     # ShopContext (giỏ hàng, tiền tệ) & GalleryContext (điều hướng)
-│   │   ├── hooks/                       # useShop, useGallery, useGalleryScene, useFlyTransition, usePrints
-│   │   ├── scene/                       # Three.js 3D Curved Gallery Engine
-│   │   ├── types/                       # Frontend TypeScript types
-│   │   ├── utils/                       # galleryMath & math tests
-│   │   ├── App.tsx                      # App orchestrator tinh gọn (< 200 dòng, không God Component)
-│   │   └── main.tsx
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts                   # Proxy /api -> http://localhost:5000
-│
-├── package.json                         # Root Monorepo scripts (workspaces)
-└── README.md
-```
+<p align="center">
+  <img src="https://img.shields.io/badge/React-19-1A1726?style=flat-square&amp;logo=react&amp;logoColor=61DAFB" alt="React 19">
+  <img src="https://img.shields.io/badge/Three.js-WebGL-1A1726?style=flat-square&amp;logo=threedotjs&amp;logoColor=white" alt="Three.js / WebGL">
+  <img src="https://img.shields.io/badge/TypeScript-Full_stack-1A1726?style=flat-square&amp;logo=typescript&amp;logoColor=3178C6" alt="TypeScript throughout">
+  <img src="https://img.shields.io/badge/PostgreSQL-Prisma-1A1726?style=flat-square&amp;logo=postgresql&amp;logoColor=white" alt="PostgreSQL / Prisma">
+</p>
 
 ---
 
-## 🚀 Hướng dẫn khởi chạy
+## The experience
 
-### 1. Cài đặt thư viện (nếu clone mới)
-```powershell
+L'ARTIQUE brings an art exhibition and a print shop into one flow. The current exhibition, **Mùa Nắng Hạ** (*Summer Sunshine*), celebrates color, warm light, and the quiet beauty of ordinary moments.
+
+| Explore the space | Find your piece | Build your collection |
+| :--- | :--- | :--- |
+| A curved Three.js gallery with warm lighting, framed artwork, and smooth camera transitions. | Browse the list view, search the catalog, and choose paper, size, frame, and signature options. | Save favorites, manage your profile, place orders, and revisit your order history. |
+
+### From the collection
+
+<p align="center">
+  <img src="./frontend/src/assets/prints/print-10.svg" width="28%" alt="Peach still life in a blue-and-white ceramic bowl">
+  &nbsp;
+  <img src="./frontend/src/assets/prints/print-11.svg" width="28%" alt="Gouache-style artwork from the local collection, print 11">
+  &nbsp;
+  <img src="./frontend/src/assets/prints/print-12.svg" width="28%" alt="Gouache-style artwork from the local collection, print 12">
+</p>
+
+<p align="center"><sub>Artwork assets included in the repository.</sub></p>
+
+- **Gallery navigation** — scroll or drag to explore; select an artwork to move closer, then open its details. Use Escape or click outside to step back.
+- **Shopping** — configurable prints, a shopping bag, and server-side calculation of totals, shipping, and tax.
+- **Collector accounts** — JWT authentication, profile editing, saved prints, and order history.
+- **Currencies** — VND, USD, and EUR using configured catalog rates.
+- **Communication** — newsletter subscriptions and optional transactional email through Resend.
+
+> **Payment status:** VietQR confirmation is a sandbox flow. The confirmation endpoint updates the order in the database; it does not verify a bank transaction.
+
+## Technology
+
+| Layer | Tools |
+| :--- | :--- |
+| Frontend | React 19, TypeScript, Vite 8, Tailwind CSS 4, Motion, Lucide |
+| 3D experience | Three.js, WebGL, custom scene and material modules |
+| Backend | Express 4, TypeScript, JWT, Node.js `scrypt` password hashing |
+| Persistence | PostgreSQL / Neon, Prisma ORM |
+| Deployment configuration | Vercel frontend, Render backend |
+| Checks | TypeScript, Node.js test runner via `tsx` |
+
+## Getting started
+
+### 1. Prerequisites
+
+- **Node.js 22.12+ recommended**; Vite 8 requires Node.js 20.19+ or 22.12+.
+- **npm** for the root workspace scripts.
+- A **PostgreSQL database** for accounts, saved prints, persisted orders, and subscriptions. The templates use Neon connection strings.
+- A browser with **WebGL** support for the 3D gallery.
+
+Run the following commands from the repository root unless stated otherwise.
+
+### 2. Install dependencies
+
+```sh
 npm install --legacy-peer-deps
 ```
 
-### 2. Khởi chạy môi trường phát triển (Dev)
-Chạy đồng thời cả **Frontend (port 3000)** và **Backend (port 5000)** trong một lệnh duy nhất:
+### 3. Configure the environment
+
+Copy the workspace templates to their local `.env` files. In PowerShell:
+
 ```powershell
+Copy-Item backend/.env.example backend/.env
+Copy-Item frontend/.env.example frontend/.env
+```
+
+On macOS / Linux, use `cp` in place of `Copy-Item`. Edit `backend/.env` with your actual connection strings and a random JWT secret. Leave `frontend/.env` set to `VITE_API_URL=/api` for local development.
+
+| Variable | Location | Purpose |
+| :--- | :--- | :--- |
+| `DATABASE_URL` | Backend | PostgreSQL runtime connection; pooled URL when using Neon |
+| `DIRECT_URL` | Backend | Direct PostgreSQL connection for Prisma schema operations |
+| `JWT_SECRET` | Backend | Secret for signing authentication tokens |
+| `JWT_EXPIRES_IN` | Backend | Token lifetime; defaults to `7d` |
+| `PORT` | Backend | API port; defaults to `5000` |
+| `CORS_ORIGIN` | Backend | Comma-separated allowed frontend origins |
+| `RESEND_API_KEY` | Backend, optional | Enables transactional email; otherwise previews are logged |
+| `EMAIL_FROM` | Backend, optional | Sender address for transactional email |
+| `VITE_API_URL` | Frontend | `/api` locally; deployed backend URL ending in `/api` in production |
+
+Local `.env` files are ignored by Git. Keep database credentials and JWT secrets in the backend environment.
+
+### 4. Prepare the database
+
+Use an empty development database for the initial setup:
+
+```sh
+npm run db:generate --workspace=backend
+npm run db:push --workspace=backend
+npm run db:seed --workspace=backend
+```
+
+These commands generate Prisma Client, synchronize the schema, and seed the print catalog and currencies.
+
+### 5. Start the app
+
+```sh
 npm run dev
 ```
 
-Hoặc chạy riêng lẻ từng phần:
-- Chỉ chạy Frontend: `npm run dev:fe` (truy cập tại `http://localhost:3000`)
-- Chỉ chạy Backend: `npm run dev:be` (truy cập tại `http://localhost:5000`)
+| Service | Local address |
+| :--- | :--- |
+| Gallery & shop | [localhost:3000](http://localhost:3000) |
+| Backend health | [localhost:5000/api/health](http://localhost:5000/api/health) |
+
+Vite proxies `/api` requests to port `5000`. The health response reports database connectivity separately; look for `database: "connected"` when checking the full setup.
+
+<details>
+<summary><strong>Just exploring the frontend?</strong></summary>
+
+Run `npm run dev:fe`. The frontend falls back to its bundled catalog if the API cannot be reached. Accounts, saved-print synchronization, and persisted orders need the backend and database. Some artwork textures are loaded from remote URLs, so the complete gallery still needs an internet connection.
+
+</details>
+
+## Development commands
+
+| Command | Action |
+| :--- | :--- |
+| `npm run dev` | Run both workspaces with labeled logs |
+| `npm run dev:fe` / `npm run dev:be` | Run one workspace |
+| `npm run build` | Build the frontend, then the backend |
+| `npm run build:fe` / `npm run build:be` | Build one workspace |
+| `npm run lint` | Run TypeScript checks in both workspaces |
+| `npm test` | Run frontend and backend tests |
+| `npm run test:fe` / `npm run test:be` | Test one workspace |
+
+`lint` currently performs type checking. Tests cover areas such as gallery math, API URL handling, authentication helpers, CORS, and order calculation.
+
+## Architecture
+
+```text
+Browser · React UI + Three.js scene
+                 │
+                 │ /api · Vite proxy locally
+                 ▼
+Express routes → controllers → services → Prisma → PostgreSQL
+                                   │
+                                   └─ Transactional email · Resend (optional)
+```
+
+```text
+.
+├── frontend/src/
+│   ├── api/             # Typed API clients
+│   ├── components/      # Gallery, print, bag, layout, and modal UI
+│   ├── context/         # Authentication, gallery, and shop state
+│   ├── hooks/           # Data loading and scene integration
+│   ├── scene/           # Three.js scene, materials, and lighting
+│   ├── assets/          # Local artwork and gallery model
+│   └── utils/           # Gallery math and supporting utilities
+├── backend/
+│   ├── prisma/          # Database schema and seed script
+│   └── src/
+│       ├── routes/      # Endpoint registration
+│       ├── controllers/ # HTTP request / response handling
+│       ├── services/    # Business logic and database access
+│       ├── middleware/  # Authentication and error handling
+│       └── config/      # Environment and Prisma configuration
+├── docs/images/         # README visuals
+└── render.yaml          # Backend deployment blueprint
+```
+
+The public-facing brand is **L'ARTIQUE**. Some package names, service identifiers, storage keys, and order codes retain the earlier **Zestwell** name.
+
+## API reference
+
+Base path: `/api`. Protected endpoints expect `Authorization: Bearer <token>`.
+
+<details>
+<summary><strong>View endpoints</strong></summary>
+
+| Method | Endpoint | Purpose | Authentication |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/health` | Service and database status | Public |
+| `POST` | `/auth/register` | Create a collector account | Public |
+| `POST` | `/auth/login` | Sign in and receive a JWT | Public |
+| `GET`, `PATCH` | `/auth/me` | Read or update the profile | Required |
+| `POST` | `/auth/saved-prints/sync` | Sync saved prints | Required |
+| `POST` | `/auth/saved-prints/:printId/toggle` | Toggle a saved print | Required |
+| `GET` | `/prints` | Search, filter, and paginate the catalog | Public |
+| `GET` | `/prints/options` | Print options and policies | Public |
+| `GET` | `/prints/sheet-config` | Artwork sheet configuration | Public |
+| `GET` | `/prints/:id` | Artwork details | Public |
+| `GET` | `/currencies` | Configured currencies and rates | Public |
+| `POST` | `/orders/calculate` | Calculate bag totals | Public |
+| `POST` | `/orders` | Create an order; attach a user if signed in | Optional |
+| `GET` | `/orders/my` | Current user's order history | Required |
+| `GET` | `/orders/:orderCode` | Look up an order by code | Public |
+| `POST` | `/orders/:orderCode/confirm-payment` | Confirm sandbox payment | Public |
+| `POST` | `/subscribers` | Subscribe to the newsletter | Public |
+
+Catalog query parameters: `search`, `artist`, `category`, `minPrice`, `maxPrice`, `page`, and `limit`.
+
+See [route definitions](./backend/src/routes) and [controllers](./backend/src/controllers) for request handling. Most endpoints use the shared [response envelope](./backend/src/utils/response.ts); `/health` returns a standalone status object.
+
+</details>
+
+## Deployment
+
+<details>
+<summary><strong>Backend · Render + PostgreSQL</strong></summary>
+
+Use the repository's [Render blueprint](./render.yaml), or configure a Node.js web service with:
+
+| Setting | Value |
+| :--- | :--- |
+| Root directory | `backend` |
+| Build command | `npm install --include=dev && npx prisma generate && npm run build` |
+| Start command | `npx prisma db push --skip-generate && npm run start` |
+| Health check | `/api/health` |
+
+Set `NODE_ENV=production` and provide `DATABASE_URL`, `DIRECT_URL`, and `JWT_SECRET`. Set `CORS_ORIGIN` to the exact frontend origin, such as `https://your-gallery.vercel.app`. Add email variables if needed. The blueprint generates `JWT_SECRET` automatically.
+
+Seed the target database once with `npm run db:seed` from `backend/`, using that database's environment variables. The start command synchronizes the schema with `db push`; this repository does not currently include a migration history.
+
+</details>
+
+<details>
+<summary><strong>Frontend · Vercel</strong></summary>
+
+Set the project root to `frontend`, choose the **Vite** preset, and use `npm run build` with output directory `dist`. See [frontend/vercel.json](./frontend/vercel.json) for the included routing and cache configuration.
+
+Set `VITE_API_URL=https://your-backend.onrender.com/api` before building. Allow the resulting Vercel origin in the backend's `CORS_ORIGIN`. Frontend `VITE_` values are bundled into browser code.
+
+</details>
+
+## Credits & usage
+
+Local artwork lives in [frontend/src/assets/prints](./frontend/src/assets/prints); the gallery model lives in [frontend/src/assets/models](./frontend/src/assets/models). Remote artwork sheet URLs are defined in [frontend/src/data/prints.ts](./frontend/src/data/prints.ts).
+
+No license file is currently included. Source-code licensing and artwork / 3D asset attribution have not yet been documented.
 
 ---
 
-## 🛠️ Các lệnh quản trị khác
-
-- **Kiểm tra biên dịch & đóng gói (Build)**:
-  ```powershell
-  npm run build        # Build cả FE và BE
-  npm run build:fe     # Chỉ build FE
-  npm run build:be     # Chỉ build BE
-  ```
-
-- **Kiểm tra kiểu dữ liệu (TypeScript Lint)**:
-  ```powershell
-  npm run lint
-  ```
-
-- **Chạy Unit Tests**:
-  ```powershell
-  npm run test         # Chạy cả 12 unit tests (9 FE + 3 BE)
-  npm run test:fe      # Chạy test FE (galleryMath)
-  npm run test:be      # Chạy test BE (orderService, currencyService, printService)
-  ```
-
----
-
-## 📡 Danh sách Backend REST API
-
-| Method | Endpoint | Mô tả |
-|---|---|---|
-| `GET` | `/api/health` | Kiểm tra trạng thái hoạt động của server & kết nối Neon PostgreSQL |
-| `POST` | `/api/auth/register` | Đăng ký tài khoản nhà sưu tầm (JWT + scrypt) |
-| `POST` | `/api/auth/login` | Đăng nhập và nhận JWT token |
-| `GET` | `/api/auth/me` | Lấy thông tin hồ sơ & danh sách tranh đã lưu |
-| `PATCH` | `/api/auth/me` | Cập nhật họ tên, số điện thoại, địa chỉ mặc định |
-| `POST` | `/api/auth/saved-prints/sync` | Đồng bộ danh sách tranh đã lưu từ trình duyệt lên tài khoản |
-| `GET` | `/api/prints` | Lấy danh sách tranh (hỗ trợ `search`, `artist`, `minPrice`, `maxPrice`) |
-| `GET` | `/api/prints/:id` | Lấy chi tiết tác phẩm theo ID |
-| `GET` | `/api/prints/options` | Lấy danh sách tùy chọn khung, giấy, kích thước, chính sách |
-| `GET` | `/api/currencies` | Lấy danh sách tiền tệ và tỷ giá hối đoái |
-| `POST` | `/api/orders/calculate` | Gửi danh sách giỏ hàng để server tính toán chính xác tổng tiền, phí ship, thuế |
-| `POST` | `/api/orders` | Tạo đơn hàng mới (gắn `userId` nếu đăng nhập), trừ tồn kho & gửi email |
-| `GET` | `/api/orders/my` | Lấy lịch sử đơn hàng của tài khoản đang đăng nhập |
-| `GET` | `/api/orders/:orderCode` | Tra cứu chi tiết và trạng thái đơn hàng theo mã `ZW-...` |
-| `POST` | `/api/orders/:orderCode/confirm-payment` | Xác nhận thanh toán Sandbox (VietQR) và cập nhật trạng thái đơn |
-| `POST` | `/api/subscribers` | Đăng ký email nhận bản tin sưu tầm (lưu vào Neon PostgreSQL) |
-
----
-
-## ☁️ Hướng dẫn Deploy (Render + Vercel)
-
-### 1. Deploy Backend lên Render
-Dự án đã có sẵn file [render.yaml](./render.yaml) (Blueprint). Bạn có thể chọn **New → Blueprint** trên Render hoặc tạo thủ công **Web Service** với cấu hình:
-- **Root Directory:** `backend`
-- **Build Command:** `npm install --include=dev && npm run build`
-- **Start Command:** `npm run start`
-- **Health Check Path:** `/api/health`
-- **Environment Variables:**
-  - `NODE_ENV` = `production`
-  - `CORS_ORIGIN` = `https://<ten-project>.vercel.app,https://*.vercel.app` *(không cần dấu `/` ở cuối)*
-
-### 2. Deploy Frontend lên Vercel
-Tạo project mới từ repo trên Vercel với cấu hình:
-- **Root Directory:** `frontend`
-- **Framework Preset:** `Vite` (đã cấu hình sẵn trong [frontend/vercel.json](./frontend/vercel.json))
-- **Environment Variables:**
-  - `VITE_API_URL` = `https://<ten-backend>.onrender.com/api`
-
-### 3. Giữ Backend Render Free luôn thức khi demo
-Render gói Free sẽ tự tạm ngủ sau 15 phút không có request. Bạn có thể tạo lịch ping miễn phí trên **UptimeRobot** hoặc **cron-job.org** gọi `GET https://<ten-backend>.onrender.com/api/health` mỗi **10–14 phút**.
+<p align="center"><sub>L'ARTIQUE · Art, a little closer.</sub><br><a href="./README.md">Back to top ↑</a></p>

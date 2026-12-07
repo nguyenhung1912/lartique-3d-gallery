@@ -362,23 +362,21 @@ main#gallery.cursor-pointer {
 
 .gui-hint {
   position: absolute;
-  right: calc(27 * var(--u));
-  bottom: calc(229 * var(--u));
+  right: calc(29 * var(--u));
+  bottom: calc(218 * var(--u));
   text-align: right;
   font-family: var(--font-sans);
-  font-size: max(12px, calc(11.5 * var(--u)));
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  line-height: 1.6;
-  text-transform: uppercase;
-  color: var(--ink);
-  background: rgba(255, 249, 236, 0.9);
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  padding: 8px 14px;
-  border-radius: 10px;
-  border: 1px solid rgba(26, 23, 38, 0.15);
-  box-shadow: 0 4px 16px rgba(26, 23, 38, 0.08);
+  font-size: max(11.5px, calc(11 * var(--u)));
+  font-weight: 500;
+  letter-spacing: 0.015em;
+  line-height: 1.55;
+  text-transform: none;
+  color: rgba(29, 25, 36, 0.72);
+  background: transparent;
+  padding: 0 2px;
+  border: none;
+  box-shadow: none;
+  text-shadow: 0 1px 12px rgba(246, 240, 230, 0.92);
   pointer-events: none;
 }
 
@@ -386,30 +384,35 @@ main#gallery.cursor-pointer {
   position: absolute;
   right: calc(29 * var(--u));
   bottom: calc(174 * var(--u));
-  border: 1.5px solid var(--ink-35);
+  border: 1px solid rgba(29, 25, 36, 0.16);
   border-radius: 99px;
   padding: 3px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 2px;
   pointer-events: auto;
-  background: rgba(255, 249, 236, 0.94);
-  backdrop-filter: blur(8px);
-  box-shadow: 0 4px 14px rgba(26, 23, 38, 0.08);
+  background: rgba(252, 248, 240, 0.76);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(26, 23, 38, 0.06);
 }
 
 .gui-toggle-btn {
   font-family: var(--font-sans);
-  font-size: max(12px, calc(11 * var(--u)));
+  font-size: max(10.5px, calc(10.5 * var(--u)));
   font-weight: 600;
-  letter-spacing: 0.08em;
-  height: max(28px, calc(28 * var(--u)));
-  padding: 0 14px;
+  letter-spacing: 0.11em;
+  height: max(26px, calc(26 * var(--u)));
+  padding: 0 13px;
   border-radius: 99px;
-  color: var(--ink);
+  color: rgba(29, 25, 36, 0.72);
   background: transparent;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  transition: background-color 0.22s ease, color 0.22s ease, box-shadow 0.22s ease;
   white-space: nowrap;
+}
+
+.gui-toggle-btn:hover {
+  color: #1d1924;
 }
 
 .gui-toggle-btn.is-active {

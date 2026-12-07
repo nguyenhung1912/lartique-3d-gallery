@@ -130,47 +130,10 @@ export function GalleryHud({
               <span className="reveal-inner" style={delayFor(3)}>
                 <h1 className="gui-headline">
                   <span className="gui-headline-word gui-headline-prefix">
-                    MÙA
-                    <svg
-                      className="gui-headline-sun"
-                      viewBox="0 0 36 36"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M18 2L20.8 11.4L29.3 6.7L24.6 15.2L34 18L24.6 20.8L29.3 29.3L20.8 24.6L18 34L15.2 24.6L6.7 29.3L11.4 20.8L2 18L11.4 15.2L6.7 6.7L15.2 11.4Z"
-                        fill="currentColor"
-                      />
-                    </svg>
+                    Mùa
                   </span>
                   <span className="gui-headline-word gui-headline-accent">
                     <span className="gui-headline-accent-text">Nắng Hạ</span>
-                    <svg
-                      className="gui-headline-brush"
-                      viewBox="0 0 320 20"
-                      preserveAspectRatio="none"
-                      aria-hidden="true"
-                    >
-                      <path
-                        d="M6 7.5C108 14.5 224 14 314 6.5"
-                        fill="none"
-                        stroke="url(#sunBrushGrad)"
-                        strokeWidth="5"
-                        strokeLinecap="round"
-                      />
-                      <defs>
-                        <linearGradient
-                          id="sunBrushGrad"
-                          x1="0%"
-                          y1="0%"
-                          x2="100%"
-                          y2="0%"
-                        >
-                          <stop offset="0%" stopColor="#F4B942" />
-                          <stop offset="52%" stopColor="#D96528" />
-                          <stop offset="100%" stopColor="#B83B24" />
-                        </linearGradient>
-                      </defs>
-                    </svg>
                   </span>
                 </h1>
               </span>

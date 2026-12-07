@@ -251,7 +251,7 @@ Set `VITE_API_URL=https://your-backend.onrender.com/api` before building. Allow 
 
 ## Credits & usage
 
-**Original design source & credit:** [Motionsites — Print Gallery](https://motionsites.ai/?prompt=print-gallery). L'ARTIQUE adapts this gallery design; credit for the original design belongs to its creator(s) on Motionsites.
+**Original design source & credit:** [Motionsites Print Gallery](https://motionsites.ai/?prompt=print-gallery). L'ARTIQUE adapts this gallery design; credit for the original design belongs to its creator(s) on Motionsites.
 
 **Copyright:** The original design and third-party artwork / 3D assets remain the property of their respective copyright holders.
 

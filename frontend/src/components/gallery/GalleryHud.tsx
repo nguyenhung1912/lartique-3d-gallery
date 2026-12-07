@@ -1,6 +1,12 @@
 import React from 'react';
 import { CurrencyRateMap } from '../../context/ShopContext';
-import { CURRENCIES, CurrencyCode, PRINTS, PrintItem } from '../../data/prints';
+import {
+  CURRENCIES,
+  CurrencyCode,
+  getArtworkStory,
+  PRINTS,
+  PrintItem,
+} from '../../data/prints';
 import { FocusedPlaqueState, PillState } from '../../scene/GalleryScene';
 import { formatMoney } from '../../utils/galleryMath';
 import { ArrowDownIcon, ArrowLeftIcon, ArrowRightIcon } from '../common/Icons';
@@ -41,6 +47,7 @@ export function GalleryHud({
       PRINTS[focusedPlaque.printId] ??
       null)
     : null;
+  const focusedStory = focusedPrint ? getArtworkStory(focusedPrint) : null;
   const delayFor = (idx: number) =>
     ({ '--reveal-delay': `${250 + idx * 60}ms` }) as React.CSSProperties;
 
@@ -201,22 +208,59 @@ export function GalleryHud({
       </div>
 
       {focusedPlaque && focusedPrint && !isHidden && (
-        <div
-          className="focused-dom-plaque"
-          style={{
-            left: `${focusedPlaque.left}px`,
-            top: `${focusedPlaque.top}px`,
-            maxWidth: `${Math.max(240, focusedPlaque.width + 40)}px`,
-          }}
-          data-testid="focused-dom-plaque"
-        >
-          <div className="focused-dom-artist">{focusedPrint.artist}</div>
-          <div className="focused-dom-title">{focusedPrint.title}</div>
-          <div className="focused-dom-meta">
-            {focusedPrint.year} · BẢN IN ·{' '}
-            {formatMoney(focusedPrint.price, currency, true, currencies)}
+        <>
+          <div
+            className="focused-dom-plaque"
+            style={{
+              left: `${focusedPlaque.left}px`,
+              top: `${focusedPlaque.top}px`,
+              maxWidth: `${Math.max(240, focusedPlaque.width + 40)}px`,
+            }}
+            data-testid="focused-dom-plaque"
+          >
+            <div className="focused-dom-artist">{focusedPrint.artist}</div>
+            <div className="focused-dom-title">{focusedPrint.title}</div>
+            <div className="focused-dom-meta">
+              {focusedPrint.year} · BẢN IN ·{' '}
+              {formatMoney(focusedPrint.price, currency, true, currencies)}
+            </div>
           </div>
-        </div>
+
+          {focusedStory && (
+            <aside
+              key={focusedPrint.id}
+              className="artwork-story-card"
+              aria-label={`Câu chuyện tác phẩm ${focusedPrint.title}`}
+              data-testid="artwork-story-card"
+            >
+              <div className="artwork-story-kicker">CÂU CHUYỆN TÁC PHẨM</div>
+              <p className="artwork-story-inspiration">{focusedStory.inspiration}</p>
+
+              <div className="artwork-story-meta-row">
+                <span className="artwork-story-label">Bảng màu</span>
+                <div className="artwork-story-palette">
+                  <span className="artwork-story-swatches" aria-hidden="true">
+                    {focusedStory.palette.map((hex) => (
+                      <span
+                        key={hex}
+                        className="artwork-story-swatch"
+                        style={{ backgroundColor: hex }}
+                      />
+                    ))}
+                  </span>
+                  <span className="artwork-story-value">{focusedStory.paletteLabel}</span>
+                </div>
+              </div>
+
+              <div className="artwork-story-meta-row">
+                <span className="artwork-story-label">Chất liệu</span>
+                <span className="artwork-story-value">{focusedStory.medium}</span>
+              </div>
+
+              <p className="artwork-story-source">{focusedStory.sourceNote}</p>
+            </aside>
+          )}
+        </>
       )}
 
       <div

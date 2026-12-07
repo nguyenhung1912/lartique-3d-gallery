@@ -121,6 +121,14 @@ export function getCategoryLabel(categoryId?: string): string {
   );
 }
 
+export interface ArtworkStory {
+  inspiration: string;
+  palette: readonly string[];
+  paletteLabel: string;
+  medium: string;
+  sourceNote: string;
+}
+
 export interface PrintItem {
   id: number;
   title: string;
@@ -130,10 +138,169 @@ export interface PrintItem {
   category: PrintCategoryId;
   description: string;
   imageUrl?: string;
+  story?: ArtworkStory;
 }
 
 const DESCRIPTION_SUFFIX =
   ', vẽ bằng tông màu gouache rực rỡ. In giclée trên giấy mỹ thuật lưu trữ bề mặt mờ mịn tại xưởng TP. Hồ Chí Minh.';
+
+export const CURATORIAL_SOURCE_NOTE =
+  "Diễn giải giám tuyển của dự án L'ARTIQUE (không phải ghi chép chính thức từ họa sĩ).";
+
+const DEFAULT_MEDIUM =
+  'Màu gouache trên nền phẳng mờ; ấn bản in giclée lưu trữ trên giấy mỹ thuật cotton.';
+
+export const ARTWORK_STORIES: Readonly<Record<number, ArtworkStory>> = {
+  0: {
+    inspiration:
+      'Gợi lại buổi trưa hè bên bàn ăn gia đình, nơi ánh nắng chiếu qua những quả chanh vàng đặt trên tấm khăn ca-rô xanh mát.',
+    palette: ['#F2D15B', '#4A6FA5', '#F7F1E1', '#5D8C5A'],
+    paletteLabel: 'Vàng chanh · Xanh ca-rô · Kem nắng · Xanh lá',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  1: {
+    inspiration:
+      'Lấy cảm hứng từ cảm giác rộn ràng của mùa cam chín, kết hợp nhịp điệu sọc kẹo ngọt để tạo bầu không khí tươi vui, phóng khoáng.',
+    palette: ['#F08A3C', '#F2B5B5', '#FFF5E6', '#3A6351'],
+    paletteLabel: 'Cam chín · Hồng kẹo · Kem sáng · Xanh lá đậm',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  2: {
+    inspiration:
+      'Ghi lại khoảnh khắc bình yên khi cắm vội một bó hoa vườn vào chiếc bình kẻ sọc, để sắc hồng nổi bật trên nền vàng nắng ấm.',
+    palette: ['#E8889E', '#35569C', '#F5D36C', '#4D7C52'],
+    paletteLabel: 'Hồng vườn · Xanh coban · Vàng ấm · Xanh tán lá',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  3: {
+    inspiration:
+      'Bắt trọn sự tinh khôi của buổi sớm mai với nhành chanh vừa hái còn đọng nắng trên mặt bàn mộc mạc.',
+    palette: ['#EBD565', '#497A53', '#F9F2DF', '#3B5C8C'],
+    paletteLabel: 'Vàng sớm · Xanh lá chanh · Kem ngà · Sọc lam',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  4: {
+    inspiration:
+      'Tôn vinh thói quen uống trà sáng chậm rãi — chỉ một tách sứ xanh và lát chanh mỏng cũng đủ giữ lại nhịp sống dịu dàng.',
+    palette: ['#4062A6', '#F4D76E', '#EBF1F6', '#D9B98B'],
+    paletteLabel: 'Lam sứ · Vàng chanh · Trắng sương · Be ấm',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  5: {
+    inspiration:
+      'Khắc họa sự tương phản mạnh mẽ của ánh nắng cuối chiều khi sắc cam đỏ rực sáng trên nền xanh thẫm sâu lắng.',
+    palette: ['#E25634', '#2C4278', '#FBF4E8', '#F2A65A'],
+    paletteLabel: 'Cam đỏ · Xanh đêm · Sứ trắng · Hổ phách',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  6: {
+    inspiration:
+      'Gợi cảm giác mở tung khung cửa đón gió hạ, nơi chậu cây chanh nhỏ trở thành cầu nối giữa không gian trong nhà và khu vườn ngoài kia.',
+    palette: ['#527D50', '#F4D862', '#C9DFEF', '#3D5F94'],
+    paletteLabel: 'Xanh tán cây · Vàng chanh · Trời hạ · Ca-rô lam',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  7: {
+    inspiration:
+      'Tập trung vào vẻ đẹp mọng nước và cấu trúc đối xứng tự nhiên của hai nửa bưởi hồng đặt trên đĩa gốm vẽ tay.',
+    palette: ['#F08E86', '#F9DFC6', '#445F99', '#FFF8EE'],
+    paletteLabel: 'Hồng bưởi · Đào nhạt · Xanh họa tiết · Kem mịn',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  8: {
+    inspiration:
+      'Ca ngợi nét giản dị, thanh thoát của những bông cúc trắng vươn cao trên nền hồng phấn dịu mắt của một chiều hè lặng gió.',
+    palette: ['#F5D2D4', '#FFFFFF', '#4B69A6', '#EBC95E'],
+    paletteLabel: 'Hồng phấn · Trắng cúc · Sọc coban · Nhụy vàng',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  9: {
+    inspiration:
+      'Lấy cảm hứng từ bàn trà chiều Địa Trung Hải với những trái sung tím bổ đôi, để lộ sắc ruột hồng ngọc đối lập cùng nền vàng nắng.',
+    palette: ['#6B3B5E', '#D96B78', '#F2D06B', '#3E659B'],
+    paletteLabel: 'Tím sung · Hồng ngọc · Vàng nắng · Gốm lam',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  10: {
+    inspiration:
+      'Gợi nhớ vị ngọt mùa hạ qua bát đào chín ửng hồng đặt dưới nền trời xanh mát và họa tiết khăn sọc cổ điển.',
+    palette: ['#F29877', '#D65445', '#8EC1E0', '#F8EEDB'],
+    paletteLabel: 'Đào chín · Đỏ san hô · Xanh trời · Kem ấm',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  11: {
+    inspiration:
+      'Truyền tải nguồn năng lượng rực rỡ nhất của nắng trưa thông qua năm đóa hướng dương hướng sáng trong bình gốm xanh coban.',
+    palette: ['#F3BE3A', '#315499', '#F4C9CE', '#6A4728'],
+    paletteLabel: 'Vàng hướng dương · Xanh coban · Hồng phấn · Nâu nhụy',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  12: {
+    inspiration:
+      'Gợi cảm giác mát lành tức thì giữa ngày hè oi ả bằng sắc đỏ mọng của dưa hấu đặt trên nền vàng bơ êm dịu.',
+    palette: ['#DE4F55', '#4E8255', '#F3D97C', '#385B9E'],
+    paletteLabel: 'Đỏ dưa hấu · Vỏ xanh · Vàng bơ · Sọc coban',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  13: {
+    inspiration:
+      'Khám phá vẻ đẹp trù phú của những hạt lựu óng ánh như ngọc đỏ, nổi bật trên nền xanh thẫm đầy chiều sâu.',
+    palette: ['#B92E3A', '#243A6B', '#F8F2E7', '#D98A4E'],
+    paletteLabel: 'Đỏ lựu · Xanh thẫm · Âu sứ trắng · Cam đất',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  14: {
+    inspiration:
+      'Ghi lại khoảnh khắc dịu nhẹ đầu ngày khi cánh hoa mộc lan trắng phớt hồng khẽ nở bên chiếc bình gốm sọc thanh mảnh.',
+    palette: ['#F6E6E8', '#E9B7C0', '#4A6CA3', '#607D58'],
+    paletteLabel: 'Trắng mộc lan · Hồng phớt · Sọc lam · Xanh cành',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  15: {
+    inspiration:
+      'Lưu giữ hương vị quen thuộc của mùa xoài chín nhiệt đới, kết hợp nét tinh tế của tách trà sứ xanh trong buổi chiều thư thái.',
+    palette: ['#F4B93B', '#E58A2E', '#3D609E', '#F7F1E2'],
+    paletteLabel: 'Vàng xoài · Cam mật · Lam sứ · Khăn kem',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+  16: {
+    inspiration:
+      'Lấy cảm hứng từ góc ban công ngập nắng với chậu quýt trĩu quả, mang trọn sắc cam ấm áp của mùa hạ vào không gian sống.',
+    palette: ['#ED7D2B', '#487A4E', '#B9D8EC', '#3A5E94'],
+    paletteLabel: 'Cam quýt · Xanh lá · Nắng cửa sổ · Ca-rô lam',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  },
+};
+
+export function getArtworkStory(print: PrintItem): ArtworkStory {
+  if (print.story) return print.story;
+  const curated = ARTWORK_STORIES[print.id];
+  if (curated) return curated;
+  return {
+    inspiration: print.description,
+    palette: ['#F2C96B', '#D97B48', '#48689E', '#F5EFE2'],
+    paletteLabel: 'Vàng nắng · Cam ấm · Xanh lam · Kem ngà',
+    medium: DEFAULT_MEDIUM,
+    sourceNote: CURATORIAL_SOURCE_NOTE,
+  };
+}
 
 export const PRINTS: readonly PrintItem[] = [
   {

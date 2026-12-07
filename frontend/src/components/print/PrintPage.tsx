@@ -85,18 +85,79 @@ export function PrintPage({
   const [size, setSize] = useState<SizeOption>(SIZE_OPTIONS[0]);
   const [signature, setSignature] = useState<SignatureOption>(SIGNATURE_OPTIONS[0]);
   const [frame, setFrame] = useState<FrameOptionId>(FRAME_OPTIONS[0].id);
+  const [frameSwitching, setFrameSwitching] = useState(false);
+  const [savePulseNonce, setSavePulseNonce] = useState(0);
+  const [justAdded, setJustAdded] = useState(false);
   const [quantity, setQuantity] = useState<number>(1);
   const [openAccordions, setOpenAccordions] = useState<Record<string, boolean>>({});
   const bodyRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const frameSwitchTimerRef = useRef<number | null>(null);
+  const addedTimerRef = useRef<number | null>(null);
 
   const selectedFrameOption =
     FRAME_OPTIONS.find((f) => f.id === frame) ?? FRAME_OPTIONS[0];
   const unitPrice = print.price + selectedFrameOption.extraPrice;
 
+  const heroFrameClass =
+    frame === 'Classic Frame'
+      ? 'frame-preview-classic'
+      : frame === 'Framed Canvas'
+        ? 'frame-preview-canvas'
+        : 'frame-preview-unframed';
+
   // Reset quantity to 1 when switching prints
   useEffect(() => {
     setQuantity(1);
   }, [printId]);
+
+  useEffect(() => {
+    return () => {
+      if (frameSwitchTimerRef.current !== null) {
+        window.clearTimeout(frameSwitchTimerRef.current);
+      }
+      if (addedTimerRef.current !== null) {
+        window.clearTimeout(addedTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleSelectFrame = (nextFrame: FrameOptionId) => {
+    if (nextFrame === frame) return;
+    setFrame(nextFrame);
+    setFrameSwitching(true);
+    if (frameSwitchTimerRef.current !== null) {
+      window.clearTimeout(frameSwitchTimerRef.current);
+    }
+    frameSwitchTimerRef.current = window.setTimeout(() => {
+      setFrameSwitching(false);
+      frameSwitchTimerRef.current = null;
+    }, 360);
+  };
+
+  const handleToggleSaveClick = () => {
+    setSavePulseNonce((n) => n + 1);
+    onToggleSave(print.id);
+  };
+
+  const handleAddToBagClick = () => {
+    onAddToBag({
+      printId: print.id,
+      paper,
+      size,
+      signature,
+      frame,
+      quantity,
+      unitPrice,
+    });
+    setJustAdded(true);
+    if (addedTimerRef.current !== null) {
+      window.clearTimeout(addedTimerRef.current);
+    }
+    addedTimerRef.current = window.setTimeout(() => {
+      setJustAdded(false);
+      addedTimerRef.current = null;
+    }, 1350);
+  };
 
   const toggleAccordion = (id: string) => {
     setOpenAccordions((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -115,11 +176,20 @@ export function PrintPage({
     >
       <div className="page-wrap">
         <div className="page-left">
-          <PrintCrop
-            ref={heroFrameRef}
-            printId={print.id}
-            className={`page-hero-frame ${isFlying ? 'is-flying-hidden' : ''}`}
-          />
+          <div className="page-hero-stage">
+            <PrintCrop
+              ref={heroFrameRef}
+              printId={print.id}
+              className={`page-hero-frame ${heroFrameClass} ${frameSwitching ? 'is-frame-switching' : ''} ${isFlying ? 'is-flying-hidden' : ''}`}
+            />
+            <span
+              key={frame}
+              className={`page-frame-pill page-details-fade ${detailsShown ? 'is-shown' : ''}`}
+              data-testid="page-frame-pill"
+            >
+              {selectedFrameOption.label}
+            </span>
+          </div>
 
           <div
             className={`page-meta-row page-details-fade ${detailsShown ? 'is-shown' : ''}`}
@@ -136,13 +206,21 @@ export function PrintPage({
             </button>
             <button
               type="button"
-              className="page-meta-btn"
-              onClick={() => onToggleSave(print.id)}
+              className={`page-meta-btn save-bookmark-btn ${isSaved ? 'is-saved' : ''}`}
+              onClick={handleToggleSaveClick}
               aria-label={isSaved ? 'Bỏ lưu tác phẩm' : 'Lưu tác phẩm'}
               aria-pressed={isSaved}
               tabIndex={isOpen ? 0 : -1}
             >
-              <BookmarkIcon className="page-meta-icon" filled={isSaved} />
+              <span
+                key={savePulseNonce}
+                className={`save-bookmark-icon-wrap ${savePulseNonce > 0 ? 'is-pulsing' : ''}`}
+              >
+                <BookmarkIcon className="page-meta-icon" filled={isSaved} />
+              </span>
+              <span className="save-bookmark-label">
+                {isSaved ? 'Đã lưu' : 'Lưu tranh'}
+              </span>
             </button>
           </div>
         </div>
@@ -260,7 +338,7 @@ export function PrintPage({
                       role="radio"
                       aria-checked={frame === opt.id}
                       className={`frame-chip-btn ${frame === opt.id ? 'is-selected' : ''}`}
-                      onClick={() => setFrame(opt.id)}
+                      onClick={() => handleSelectFrame(opt.id)}
                       tabIndex={isOpen ? 0 : -1}
                     >
                       <span className="frame-thumb-wrap">
@@ -306,21 +384,11 @@ export function PrintPage({
 
             <button
               type="button"
-              className="add-bag-btn"
-              onClick={() =>
-                onAddToBag({
-                  printId: print.id,
-                  paper,
-                  size,
-                  signature,
-                  frame,
-                  quantity,
-                  unitPrice,
-                })
-              }
+              className={`add-bag-btn ${justAdded ? 'is-added' : ''}`}
+              onClick={handleAddToBagClick}
               tabIndex={isOpen ? 0 : -1}
             >
-              THÊM VÀO GIỎ HÀNG
+              {justAdded ? 'ĐÃ THÊM VÀO GIỎ ✓' : 'THÊM VÀO GIỎ HÀNG'}
             </button>
           </div>
 

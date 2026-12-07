@@ -674,6 +674,13 @@ section#page.is-open {
   width: calc(544 * var(--w));
 }
 
+.page-hero-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .page-hero-frame {
   width: calc(360 * var(--w));
   aspect-ratio: 3 / 4.08;
@@ -681,6 +688,73 @@ section#page.is-open {
     0 0 0 calc(10 * var(--w)) #F6EAD8,
     0 calc(2 * var(--w)) calc(10 * var(--w)) calc(10 * var(--w)) rgba(58, 53, 80, 0.06);
   background-color: #F6EAD8;
+  transition:
+    box-shadow 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    transform 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    filter 360ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, box-shadow;
+}
+
+.page-hero-frame.frame-preview-unframed {
+  box-shadow:
+    0 0 0 calc(10 * var(--w)) #F6EAD8,
+    0 calc(4 * var(--w)) calc(16 * var(--w)) calc(8 * var(--w)) rgba(58, 53, 80, 0.08);
+}
+
+.page-hero-frame.frame-preview-classic {
+  box-shadow:
+    0 0 0 calc(9 * var(--w)) #FBF6EC,
+    0 0 0 calc(19 * var(--w)) #C99A63,
+    0 0 0 calc(20.5 * var(--w)) #B2824C,
+    0 calc(14 * var(--w)) calc(32 * var(--w)) calc(14 * var(--w)) rgba(42, 30, 18, 0.22);
+}
+
+.page-hero-frame.frame-preview-canvas {
+  box-shadow:
+    0 0 0 calc(4 * var(--w)) #2C2935,
+    0 0 0 calc(17 * var(--w)) #1D1B24,
+    0 0 0 calc(18.5 * var(--w)) #0F0E14,
+    0 calc(16 * var(--w)) calc(36 * var(--w)) calc(14 * var(--w)) rgba(18, 15, 28, 0.28);
+}
+
+@keyframes framePreviewSettle {
+  0% {
+    transform: scale(0.982);
+    filter: brightness(1.04);
+  }
+  100% {
+    transform: scale(1);
+    filter: brightness(1);
+  }
+}
+
+.page-hero-frame.is-frame-switching {
+  animation: framePreviewSettle 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes framePillFade {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-frame-pill {
+  margin-top: calc(22 * var(--w));
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(26, 23, 38, 0.14);
+  background: rgba(255, 250, 240, 0.84);
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #3f3852;
+  animation: framePillFade 260ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .page-hero-frame.is-flying-hidden {
@@ -716,6 +790,215 @@ section#page.is-open {
 .page-meta-icon {
   width: max(15px, calc(17 * var(--w)));
   height: max(15px, calc(17 * var(--w)));
+}
+
+/* ======================== SUBTLE SAVE BUTTON MICRO-FEEDBACK ======================== */
+.save-bookmark-btn {
+  position: relative;
+  padding: 4px 8px;
+  border-radius: 999px;
+  transition: color 0.22s ease, background-color 0.22s ease, opacity 0.2s ease;
+}
+
+.save-bookmark-btn.is-saved {
+  color: #b55422;
+}
+
+.save-bookmark-icon-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+@keyframes saveBookmarkPop {
+  0% {
+    transform: scale(1);
+  }
+  38% {
+    transform: scale(1.28) rotate(-7deg);
+  }
+  70% {
+    transform: scale(0.92) rotate(3deg);
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+  }
+}
+
+@keyframes saveHaloRing {
+  0% {
+    opacity: 0.65;
+    transform: scale(0.75);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.9);
+  }
+}
+
+.save-bookmark-icon-wrap.is-pulsing {
+  animation: saveBookmarkPop 380ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.save-bookmark-btn.is-saved .save-bookmark-icon-wrap.is-pulsing::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 999px;
+  border: 1.5px solid #c97236;
+  pointer-events: none;
+  animation: saveHaloRing 440ms ease-out forwards;
+}
+
+.save-bookmark-label {
+  font-size: max(12.5px, calc(12.5 * var(--w)));
+  font-weight: 500;
+}
+
+/* ======================== ADD-TO-BAG BUTTON & THUMBNAIL TOAST ======================== */
+.add-bag-btn.is-added {
+  background: #2f5e43;
+  border-color: #2f5e43;
+  color: #fffaf0;
+  transition: background-color 0.25s ease, border-color 0.25s ease, transform 0.2s ease;
+}
+
+@keyframes bagToastIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes bagToastOut {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+
+.bag-toast {
+  position: fixed;
+  left: 24px;
+  bottom: 24px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  max-width: min(380px, calc(100vw - 32px));
+  padding: 11px 14px;
+  border-radius: 14px;
+  background: rgba(252, 248, 240, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(26, 23, 38, 0.14);
+  box-shadow: 0 14px 36px rgba(24, 19, 14, 0.16);
+  color: #1a1726;
+  animation: bagToastIn 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.bag-toast.is-closing {
+  animation: bagToastOut 300ms ease-in forwards;
+}
+
+.bag-toast-thumb-wrap {
+  flex: 0 0 auto;
+  padding: 3px;
+}
+
+.bag-toast-thumb {
+  width: 42px;
+  aspect-ratio: 3 / 4.08;
+  border-radius: 2px;
+  box-shadow: 0 2px 8px rgba(26, 23, 38, 0.14);
+}
+
+.bag-toast-thumb-classic {
+  box-shadow:
+    0 0 0 2px #fbf6ec,
+    0 0 0 4.5px #c99a63,
+    0 3px 10px rgba(42, 30, 18, 0.22);
+}
+
+.bag-toast-thumb-canvas {
+  box-shadow:
+    0 0 0 4.5px #1d1b24,
+    0 3px 10px rgba(18, 15, 28, 0.26);
+}
+
+.bag-toast-body {
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.bag-toast-kicker {
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.11em;
+  color: #2f5e43;
+}
+
+.bag-toast-title {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #151220;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bag-toast-meta {
+  margin-top: 2px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  color: #5b546e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bag-toast-action {
+  flex: 0 0 auto;
+  padding: 6px 11px;
+  border-radius: 999px;
+  border: 1px solid rgba(26, 23, 38, 0.22);
+  background: #ffffff;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #1a1726;
+  transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
+}
+
+.bag-toast-action:hover {
+  background: #1a1726;
+  border-color: #1a1726;
+  color: #fffaf0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-hero-frame,
+  .page-hero-frame.is-frame-switching,
+  .page-frame-pill,
+  .save-bookmark-icon-wrap.is-pulsing,
+  .save-bookmark-btn.is-saved .save-bookmark-icon-wrap.is-pulsing::after,
+  .bag-toast,
+  .bag-toast.is-closing {
+    animation: none;
+    transition: none;
+  }
 }
 
 .page-right {

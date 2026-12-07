@@ -16,6 +16,7 @@ import {
   SiteFooter,
   UtilityModals,
 } from './components/index.js';
+import { BagToast, BagToastData } from './components/bag/BagToast.js';
 import { AuthProvider, useAuth } from './context/AuthContext.js';
 import { GalleryProvider, useGallery } from './context/GalleryContext.js';
 import { ShopProvider, useShop } from './context/ShopContext.js';
@@ -89,7 +90,26 @@ function GalleryApp() {
   const scrollIdleTimerRef = useRef<number | null>(null);
   const [selectedCategory, setSelectedCategory] =
     useState<PrintCategoryFilter>('all');
+  const [bagToast, setBagToast] = useState<BagToastData | null>(null);
   const galleryFooterRef = useRef<HTMLElement | null>(null);
+
+  const handleAddToBag = useCallback(
+    (payload: Parameters<typeof addToBag>[0]) => {
+      addToBag(payload);
+      setBagToast({
+        nonce: Date.now(),
+        printId: payload.printId,
+        frame: payload.frame,
+        size: payload.size,
+        quantity: payload.quantity,
+      });
+    },
+    [addToBag],
+  );
+
+  const dismissBagToast = useCallback(() => {
+    setBagToast(null);
+  }, []);
 
   const handleOpenPrint = useCallback(
     (printId: number, startRect?: ProjectedRect) => {
@@ -337,7 +357,7 @@ function GalleryApp() {
         isSaved={isPrintSaved(activePrintId)}
         heroFrameRef={heroFrameRef}
         sectionRef={pageSectionRef}
-        onAddToBag={addToBag}
+        onAddToBag={handleAddToBag}
         onSelectCollectionPrint={(id, rect) => handleOpenPrint(id, rect)}
         onViewInRoom={(id) => handleGoGallery(id)}
         onToggleSave={toggleSavePrint}
@@ -364,6 +384,13 @@ function GalleryApp() {
         onOpenSearch={openSearch}
         onSelectCurrency={setCurrency}
         onOpenSection={openSection}
+      />
+
+      <BagToast
+        toast={bagToast}
+        prints={prints}
+        onDismiss={dismissBagToast}
+        onOpenBag={openBag}
       />
 
       <BagDrawer

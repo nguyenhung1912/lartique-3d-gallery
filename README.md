@@ -257,7 +257,11 @@ Set `VITE_API_URL=https://your-backend.onrender.com/api` before building. Allow 
 
 Local artwork lives in [frontend/src/assets/prints](./frontend/src/assets/prints); the gallery model lives in [frontend/src/assets/models](./frontend/src/assets/models). Remote artwork sheet URLs are defined in [frontend/src/data/prints.ts](./frontend/src/data/prints.ts).
 
-No project license file is currently included in this repository.
+**Project purpose:** This is a personal, non-commercial learning project.
+
+**License status:** No repository-wide open-source license (including MIT) is granted. Permissions for third-party materials have not yet been fully verified.
+
+Third-party source code, designs, artwork, and 3D assets remain subject to their respective licenses and terms. This repository does not grant additional rights to those materials. Attribution and public availability are not a substitute for permission to use or redistribute them.
 
 ---
 

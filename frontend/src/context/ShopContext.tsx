@@ -314,7 +314,6 @@ export function ShopProvider({ children }: { children: React.ReactNode }) {
       setLastAddedNonce((n) => n + 1);
       return items;
     });
-    setBagOpen(true);
   }, []);
 
   const updateBagQty = useCallback((key: string, delta: number) => {

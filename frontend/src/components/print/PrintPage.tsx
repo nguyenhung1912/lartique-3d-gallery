@@ -44,6 +44,7 @@ interface PrintPageProps {
     frame: FrameOptionId;
     quantity: number;
     unitPrice: number;
+    originPoint?: { x: number; y: number };
   }) => void;
   onSelectCollectionPrint: (printId: number, startRect: ProjectedRect) => void;
   onViewInRoom: (printId: number) => void;
@@ -143,6 +144,15 @@ export function PrintPage({
   };
 
   const handleAddToBagClick = () => {
+    const artEl =
+      heroFrameRef.current ??
+      sectionRef.current?.querySelector<HTMLElement>('.room-art-frame');
+    const rect = artEl?.getBoundingClientRect();
+    const originPoint =
+      rect && rect.width > 0
+        ? { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 }
+        : undefined;
+
     onAddToBag({
       printId: print.id,
       paper,
@@ -151,6 +161,7 @@ export function PrintPage({
       frame,
       quantity,
       unitPrice,
+      originPoint,
     });
     setJustAdded(true);
     if (addedTimerRef.current !== null) {

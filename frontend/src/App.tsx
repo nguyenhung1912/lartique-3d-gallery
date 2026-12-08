@@ -17,6 +17,7 @@ import {
   UtilityModals,
 } from './components/index.js';
 import { BagToast, BagToastData } from './components/bag/BagToast.js';
+import { FlyToBagFlight, FlyToBagOverlay } from './components/bag/FlyToBagOverlay.js';
 import { AuthProvider, useAuth } from './context/AuthContext.js';
 import { GalleryProvider, useGallery } from './context/GalleryContext.js';
 import { ShopProvider, useShop } from './context/ShopContext.js';
@@ -91,21 +92,58 @@ function GalleryApp() {
   const [selectedCategory, setSelectedCategory] =
     useState<PrintCategoryFilter>('all');
   const [bagToast, setBagToast] = useState<BagToastData | null>(null);
+  const [bagFlight, setBagFlight] = useState<FlyToBagFlight | null>(null);
+  const [bagBounceNonce, setBagBounceNonce] = useState(0);
+  const pendingToastRef = useRef<BagToastData | null>(null);
   const galleryFooterRef = useRef<HTMLElement | null>(null);
 
   const handleAddToBag = useCallback(
-    (payload: Parameters<typeof addToBag>[0]) => {
-      addToBag(payload);
-      setBagToast({
+    (
+      payload: Parameters<typeof addToBag>[0] & {
+        originPoint?: { x: number; y: number };
+      },
+    ) => {
+      const { originPoint, ...bagPayload } = payload;
+      addToBag(bagPayload);
+
+      const toastData: BagToastData = {
         nonce: Date.now(),
-        printId: payload.printId,
-        frame: payload.frame,
-        size: payload.size,
-        quantity: payload.quantity,
-      });
+        printId: bagPayload.printId,
+        frame: bagPayload.frame,
+        size: bagPayload.size,
+        quantity: bagPayload.quantity,
+      };
+
+      const bagBtn = document.querySelector<HTMLElement>('[data-testid="nav-bag-btn"]');
+      const bagRect = bagBtn?.getBoundingClientRect();
+
+      if (originPoint && bagRect && bagRect.width > 0) {
+        pendingToastRef.current = toastData;
+        setBagFlight({
+          nonce: toastData.nonce,
+          printId: bagPayload.printId,
+          frame: bagPayload.frame,
+          startX: originPoint.x,
+          startY: originPoint.y,
+          endX: bagRect.left + bagRect.width / 2,
+          endY: bagRect.top + bagRect.height / 2,
+        });
+      } else {
+        setBagBounceNonce((n) => n + 1);
+        setBagToast(toastData);
+      }
     },
     [addToBag],
   );
+
+  const handleBagFlightLand = useCallback(() => {
+    setBagFlight(null);
+    setBagBounceNonce((n) => n + 1);
+    if (pendingToastRef.current) {
+      setBagToast(pendingToastRef.current);
+      pendingToastRef.current = null;
+    }
+  }, []);
 
   const dismissBagToast = useCallback(() => {
     setBagToast(null);
@@ -272,6 +310,7 @@ function GalleryApp() {
         selectedCategory={selectedCategory}
         searchExpanded={searchOpen}
         bagCount={bagCount}
+        bagBounceNonce={bagBounceNonce}
         savedCount={savedPrintIds.length}
         userFullName={user?.fullName ?? null}
         onGoGallery={() => handleGoGallery()}
@@ -385,6 +424,8 @@ function GalleryApp() {
         onSelectCurrency={setCurrency}
         onOpenSection={openSection}
       />
+
+      <FlyToBagOverlay flight={bagFlight} onLand={handleBagFlightLand} />
 
       <BagToast
         toast={bagToast}

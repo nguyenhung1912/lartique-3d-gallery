@@ -35,6 +35,7 @@ interface NavBarProps {
   selectedCategory: PrintCategoryFilter;
   searchExpanded: boolean;
   bagCount: number;
+  bagBounceNonce?: number;
   savedCount: number;
   userFullName?: string | null;
   onGoGallery: () => void;
@@ -56,6 +57,7 @@ export function NavBar({
   selectedCategory,
   searchExpanded,
   bagCount,
+  bagBounceNonce = 0,
   savedCount,
   userFullName = null,
   onGoGallery,
@@ -316,10 +318,12 @@ export function NavBar({
         </button>
 
         <button
+          key={bagBounceNonce > 0 ? `bag-${bagBounceNonce}` : 'bag-idle'}
           type="button"
-          className="nav-icon-btn nav-bag-btn"
+          className={`nav-icon-btn nav-bag-btn ${bagBounceNonce > 0 ? 'is-bouncing' : ''}`}
           onClick={onOpenBag}
           aria-label={`Mở giỏ hàng${bagCount > 0 ? `, ${bagCount} sản phẩm` : ''}`}
+          data-testid="nav-bag-btn"
         >
           <BagIcon className="nav-icon-svg" />
           {bagCount > 0 && (

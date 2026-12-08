@@ -89,11 +89,13 @@ export function CheckoutModal({
   const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedMemo, setCopiedMemo] = useState(false);
+  const [transferReported, setTransferReported] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setErrorMsg(null);
       setCopiedCode(false);
+      setTransferReported(false);
       if (user) {
         setCustomerName((prev) => prev || user.fullName || '');
         setCustomerEmail((prev) => prev || user.email || '');
@@ -165,11 +167,12 @@ export function CheckoutModal({
     try {
       const updated = await orderApi.confirmPayment(createdOrder.orderCode);
       setCreatedOrder(updated);
+      setTransferReported(true);
     } catch (err) {
       setErrorMsg(
         err instanceof Error
           ? err.message
-          : 'Không thể xác nhận thanh toán. Vui lòng thử lại.',
+          : 'Không thể gửi thông báo chuyển khoản. Vui lòng thử lại.',
       );
     } finally {
       setConfirmingPay(false);
@@ -212,7 +215,12 @@ export function CheckoutModal({
       >
         <div className="modal-head">
           <h2 className="modal-heading">
-            {createdOrder ? 'ĐẶT HÀNG THÀNH CÔNG' : 'THANH TOÁN ĐƠN HÀNG'}
+            {!createdOrder
+              ? 'THANH TOÁN ĐƠN HÀNG'
+              : createdOrder.paymentMethod === 'VIETQR' &&
+                  createdOrder.paymentStatus === 'PENDING'
+                ? 'CHỜ THANH TOÁN CHUYỂN KHOẢN'
+                : 'ĐẶT HÀNG THÀNH CÔNG'}
           </h2>
           <button
             type="button"
@@ -346,17 +354,31 @@ export function CheckoutModal({
                         </dd>
                       </div>
                     </dl>
-                    <button
-                      type="button"
-                      className="drawer-checkout-btn"
-                      onClick={handleConfirmSandboxPayment}
-                      disabled={confirmingPay}
-                      data-testid="confirm-sandbox-payment-btn"
-                    >
-                      {confirmingPay
-                        ? 'ĐANG XÁC NHẬN…'
-                        : 'XÁC NHẬN ĐÃ CHUYỂN KHOẢN'}
-                    </button>
+                    {transferReported ||
+                    (createdOrder.note ?? '').includes('chờ đối soát') ? (
+                      <div
+                        className="qr-reconcile-notice"
+                        role="status"
+                        data-testid="qr-reconcile-notice"
+                      >
+                        Đã ghi nhận thông báo chuyển khoản. Đơn hàng vẫn ở trạng
+                        thái <strong>Chờ thanh toán</strong> và sẽ chuyển sang{' '}
+                        <strong>Đã thanh toán</strong> sau khi L&apos;ARTIQUE đối
+                        soát giao dịch ngân hàng thành công.
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        className="drawer-checkout-btn"
+                        onClick={handleConfirmSandboxPayment}
+                        disabled={confirmingPay}
+                        data-testid="confirm-sandbox-payment-btn"
+                      >
+                        {confirmingPay
+                          ? 'ĐANG GỬI THÔNG BÁO…'
+                          : 'TÔI ĐÃ CHUYỂN KHOẢN — GỬI YÊU CẦU ĐỐI SOÁT'}
+                      </button>
+                    )}
                   </div>
                 </div>
               )}

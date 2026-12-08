@@ -136,6 +136,14 @@ function GalleryApp() {
     [addToBag],
   );
 
+  const handleBuyNow = useCallback(
+    (payload: Parameters<typeof addToBag>[0]) => {
+      addToBag(payload);
+      openCheckout();
+    },
+    [addToBag, openCheckout],
+  );
+
   const handleBagFlightLand = useCallback(() => {
     setBagFlight(null);
     setBagBounceNonce((n) => n + 1);
@@ -397,6 +405,7 @@ function GalleryApp() {
         heroFrameRef={heroFrameRef}
         sectionRef={pageSectionRef}
         onAddToBag={handleAddToBag}
+        onBuyNow={handleBuyNow}
         onSelectCollectionPrint={(id, rect) => handleOpenPrint(id, rect)}
         onViewInRoom={(id) => handleGoGallery(id)}
         onToggleSave={toggleSavePrint}

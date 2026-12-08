@@ -46,6 +46,15 @@ interface PrintPageProps {
     unitPrice: number;
     originPoint?: { x: number; y: number };
   }) => void;
+  onBuyNow?: (config: {
+    printId: number;
+    paper: PaperOption;
+    size: SizeOption;
+    signature: SignatureOption;
+    frame: FrameOptionId;
+    quantity: number;
+    unitPrice: number;
+  }) => void;
   onSelectCollectionPrint: (printId: number, startRect: ProjectedRect) => void;
   onViewInRoom: (printId: number) => void;
   onToggleSave: (printId: number) => void;
@@ -70,6 +79,7 @@ export function PrintPage({
   heroFrameRef,
   sectionRef,
   onAddToBag,
+  onBuyNow,
   onSelectCollectionPrint,
   onViewInRoom,
   onToggleSave,
@@ -403,6 +413,28 @@ export function PrintPage({
               {justAdded ? 'ĐÃ THÊM VÀO GIỎ ✓' : 'THÊM VÀO GIỎ HÀNG'}
             </button>
           </div>
+
+          {onBuyNow && (
+            <button
+              type="button"
+              className="buy-now-btn"
+              data-testid="buy-now-btn"
+              onClick={() =>
+                onBuyNow({
+                  printId: print.id,
+                  paper,
+                  size,
+                  signature,
+                  frame,
+                  quantity,
+                  unitPrice,
+                })
+              }
+              tabIndex={isOpen ? 0 : -1}
+            >
+              MUA NGAY
+            </button>
+          )}
 
           <div className="accordions">
             {ACCORDIONS.map((acc) => {

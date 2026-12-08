@@ -140,9 +140,10 @@ test('orderService creates, retrieves, and confirms payment for a real VND order
       assert.equal(fetched.orderCode, created.orderCode);
       assert.equal(fetched.customerEmail, 'minhanh@example.com');
 
-      const paid = await orderService.confirmSandboxPayment(created.orderCode);
-      assert.equal(paid.paymentStatus, 'PAID');
-      assert.equal(paid.orderStatus, 'CONFIRMED');
+      const reported = await orderService.confirmSandboxPayment(created.orderCode);
+      assert.equal(reported.paymentStatus, 'PENDING');
+      assert.equal(reported.orderStatus, 'PENDING');
+      assert.match(reported.note ?? '', /chờ đối soát ngân hàng/);
     } finally {
       await prisma.order.delete({ where: { orderCode: created.orderCode } });
       await prisma.print.update({

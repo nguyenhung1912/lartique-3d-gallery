@@ -444,16 +444,24 @@ export function UtilityModals({
                   </dd>
                 </div>
               </dl>
-              <button
-                type="button"
-                className="drawer-checkout-btn"
-                disabled={confirmingOrderCode === order.orderCode}
-                onClick={() => handleConfirmOrderPayment(order.orderCode)}
-              >
-                {confirmingOrderCode === order.orderCode
-                  ? 'ĐANG XÁC NHẬN…'
-                  : 'XÁC NHẬN ĐÃ CHUYỂN KHOẢN'}
-              </button>
+              {(order.note ?? '').includes('chờ đối soát') ? (
+                <div className="qr-reconcile-notice" role="status">
+                  Đã ghi nhận thông báo chuyển khoản — đang chờ L&apos;ARTIQUE đối
+                  soát ngân hàng (trạng thái hiện tại vẫn là{' '}
+                  <strong>Chờ thanh toán</strong>).
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  className="drawer-checkout-btn"
+                  disabled={confirmingOrderCode === order.orderCode}
+                  onClick={() => handleConfirmOrderPayment(order.orderCode)}
+                >
+                  {confirmingOrderCode === order.orderCode
+                    ? 'ĐANG GỬI THÔNG BÁO…'
+                    : 'TÔI ĐÃ CHUYỂN KHOẢN — GỬI YÊU CẦU ĐỐI SOÁT'}
+                </button>
+              )}
             </div>
           </div>
         )}

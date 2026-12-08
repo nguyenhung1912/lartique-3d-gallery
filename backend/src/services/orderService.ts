@@ -293,6 +293,11 @@ export class OrderService {
     return this.mapPrismaOrder(found);
   }
 
+  /**
+   * Records a customer's manual VietQR transfer notice for manual bank reconciliation.
+   * Deliberately does NOT mark paymentStatus as PAID — payment only becomes PAID
+   * after real bank verification.
+   */
   public async confirmSandboxPayment(rawOrderCode: string): Promise<OrderRecord> {
     const orderCode = (rawOrderCode || '').trim().toUpperCase();
     if (!orderCode) {
@@ -316,19 +321,23 @@ export class OrderService {
       return this.mapPrismaOrder(existing);
     }
 
+    const noticeTag = '[Khách báo đã chuyển khoản — chờ đối soát ngân hàng]';
+    const currentNote = (existing.note || '').trim();
+    const nextNote = currentNote.includes(noticeTag)
+      ? currentNote
+      : currentNote
+        ? `${currentNote}\n${noticeTag}`
+        : noticeTag;
+
     const updated = await prisma.order.update({
       where: { orderCode },
       data: {
-        paymentStatus: 'PAID',
-        orderStatus:
-          existing.orderStatus === 'PENDING' ? 'CONFIRMED' : existing.orderStatus,
+        note: nextNote,
       },
       include: { items: true },
     });
 
-    const record = this.mapPrismaOrder(updated);
-    void emailService.sendPaymentConfirmed(record);
-    return record;
+    return this.mapPrismaOrder(updated);
   }
 
   private mapPrismaOrder(order: {

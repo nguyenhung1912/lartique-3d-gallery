@@ -60,7 +60,10 @@ export function GalleryHud({
 
   return (
     <>
-      <div className={`gui ${isHidden ? 'is-hidden' : ''}`} aria-hidden={isHidden}>
+      <div
+        className={`gui ${isHidden ? 'is-hidden' : ''} ${isFocused ? 'is-focused' : ''}`}
+        aria-hidden={isHidden}
+      >
         <div className="gui-arrows">
           <button
             type="button"

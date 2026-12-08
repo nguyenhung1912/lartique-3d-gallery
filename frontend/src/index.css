@@ -5232,13 +5232,20 @@ section#gallery-footer.is-open {
     line-height: 1.45;
   }
 
+  /* On mobile, hide hero caption while focused on a painting so the empty floor hosts the Artwork Story card */
+  .gui.is-focused .gui-caption {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+  }
+
   .artwork-story-card {
-    top: 100px;
+    top: auto;
     left: 14px;
     right: 14px;
-    bottom: auto;
+    bottom: calc(68px + env(safe-area-inset-bottom, 0px));
     width: auto;
-    max-height: 30dvh;
+    max-height: 28dvh;
     overflow-y: auto;
     pointer-events: auto;
     padding: 10px 12px;

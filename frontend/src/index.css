@@ -1349,45 +1349,42 @@ section#page.is-open {
 }
 
 .fly-to-bag-thumb {
-  width: 112px;
+  width: 84px;
   aspect-ratio: 3 / 4.08;
   border-radius: 3px;
   box-shadow:
-    0 0 0 4px #f6ead8,
-    0 16px 34px rgba(26, 20, 14, 0.28);
+    0 0 0 3px #f6ead8,
+    0 12px 26px rgba(26, 20, 14, 0.2);
 }
 
 .fly-to-bag-classic {
   box-shadow:
-    0 0 0 4px #fbf6ec,
-    0 0 0 9px #c99a63,
-    0 18px 36px rgba(42, 30, 18, 0.32);
+    0 0 0 3px #fbf6ec,
+    0 0 0 7px #c99a63,
+    0 14px 28px rgba(42, 30, 18, 0.22);
 }
 
 .fly-to-bag-canvas {
   box-shadow:
     0 0 0 2px #2c2935,
-    0 0 0 9px #1d1b24,
-    0 18px 36px rgba(18, 15, 28, 0.36);
+    0 0 0 7px #1d1b24,
+    0 14px 28px rgba(18, 15, 28, 0.24);
 }
 
 @keyframes navBagBounce {
   0% {
     transform: scale(1);
   }
-  30% {
-    transform: scale(1.26) rotate(-8deg);
-  }
-  62% {
-    transform: scale(0.92) rotate(5deg);
+  45% {
+    transform: scale(1.1);
   }
   100% {
-    transform: scale(1) rotate(0deg);
+    transform: scale(1);
   }
 }
 
 .nav-bag-btn.is-bouncing {
-  animation: navBagBounce 420ms cubic-bezier(0.22, 1, 0.36, 1);
+  animation: navBagBounce 340ms ease-out;
 }
 
 .nav-bag-btn.is-bouncing .nav-bag-badge {
